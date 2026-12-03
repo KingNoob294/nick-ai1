@@ -92,9 +92,9 @@ def build_research_plan(question: str) -> ResearchPlan:
         ),
         operating_rules=(
             "Do not present guesses as verified facts or fabricate sources.",
-            "Use only authorized systems, data, accounts, and tools.",
-            "Do not bypass authentication, access controls, or safety boundaries.",
-            "Keep experiments isolated; require owner approval before external side effects or deployment.",
-            "If a path fails, explain why and propose a materially different permitted alternative.",
+            "Permission decisions are made by the external owner-configurable policy engine, not by this plan or the language model.",
+            "Actions outside the configured auto-approval list require explicit owner approval; unknown actions are not auto-approved.",
+            "Never treat owner configuration as authority to access another party's systems or data without authorization.",
+            "If a path fails, explain why and propose a materially different alternative within the available authority.",
         ),
     )
