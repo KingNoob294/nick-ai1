@@ -42,7 +42,7 @@ def create_app(
     store = memory or MemoryStore(settings.database_path)
     tools = ToolRegistry()
 
-    app = FastAPI(title="Nick AI", version="0.2.0")
+    app = FastAPI(title="Nick AI", version="0.3.0")
     app.state.memory = store
     app.state.provider = selected_provider
 
@@ -63,6 +63,24 @@ def create_app(
     @app.get("/")
     def home():
         return FileResponse(Path(__file__).resolve().parents[2] / "web" / "index.html")
+
+    @app.get("/api/history/{session_id}")
+    def get_history(
+        session_id: str,
+        authorization: str | None = Header(default=None),
+    ):
+        authorize(authorization)
+        if not 8 <= len(session_id) <= 80:
+            raise HTTPException(status_code=400, detail="Invalid session id")
+        messages = store.history(session_id, limit=100)
+        return {
+            "session_id": session_id,
+            "messages": [
+                {"role": message.role, "content": message.content}
+                for message in messages
+                if message.role in {"user", "assistant"}
+            ],
+        }
 
     @app.post("/api/chat", response_model=ChatResponse)
     def chat(payload: ChatRequest, authorization: str | None = Header(default=None)):
