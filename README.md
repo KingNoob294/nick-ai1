@@ -8,7 +8,9 @@ A modular personal AI assistant with a mobile-friendly Persian chat interface, r
 - OpenAI-compatible provider (Hugging Face Inference Providers, OpenRouter, or compatible gateways).
 - Ollama provider for a self-hosted model.
 - SQLite conversation history, separated by browser session.
-- Built-in commands: `/help`, `/time`, and safe arithmetic with `/calc 12*(3+4)`.
+- Built-in commands: `/help`, `/time`, safe arithmetic with `/calc 12*(3+4)`, and research mode with `/research <question>`.
+- Research planning endpoint: `POST /api/research/plan` returns distinct research strategies, evaluation criteria, validation steps, and fallback rules.
+- Research mode asks the configured model to compare multiple approaches, disclose evidence gaps, and recommend reversible experiments.
 - Optional Bearer-token protection for the HTTP API.
 - Automated tests with GitHub Actions.
 
@@ -72,8 +74,16 @@ pip install -e ".[dev]"
 pytest
 ```
 
-## Safety and roadmap
+## Research-first architecture and safety
 
-Nick AI only runs explicit, allow-listed local commands. It does not execute arbitrary shell commands, modify its own source, or autonomously deploy code. Browser automation, scheduled jobs, broader memory controls, and self-update workflows should be added behind explicit permissions and tests.
+The current research layer creates a structured plan with four complementary strategies: problem decomposition, alternative comparison, evidence review, and controlled experiments. Use `/research <question>` in chat to ask the configured model for a multi-path analysis, or call `POST /api/research/plan` for a deterministic plan without an inference request.
 
-Status: runnable MVP with conversation restoration; deployment and live model credentials are configured by the repository owner.
+The selected operating model is hybrid: ordinary chat remains direct, research requests use a specialized research prompt, and future specialist model providers can be added behind the provider registry. The selected development model is sandbox-first: experiments must be isolated and reversible; external side effects and deployment require owner approval. This initial increment does not yet execute code changes autonomously, browse the live web, or call other AI providers.
+
+Research outputs must distinguish evidence from assumptions, must not fabricate citations, and must flag facts that need current source verification. Nick may identify technical constraints and propose permitted alternatives, but must not bypass authentication, access controls, or safeguards, or access systems without authorization.
+
+## Tests
+
+Run `pytest` after installing the development dependencies. The repository CI workflow is the authoritative remote test result.
+
+Status: research-planning foundation added; live deployment, multi-provider orchestration, sandbox execution, and model credentials still require separate implementation and configuration.
