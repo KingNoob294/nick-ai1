@@ -110,3 +110,36 @@ def test_research_command_uses_research_mode(tmp_path):
     assert response.json()["reply"] == "تحلیل چندمسیره"
     assert "research and strategy analyst" in provider.messages[0].content
     assert provider.messages[-1].content == "Compare three lawful ways to test a product"
+
+
+
+def test_permission_policy_uses_owner_config(monkeypatch):
+    from nick_ai.permissions import PermissionPolicy, PermissionStatus
+
+    monkeypatch.setenv("NICK_AUTO_APPROVED_ACTIONS", "research,custom_read")
+    monkeypatch.setenv("NICK_APPROVAL_REQUIRED_ACTIONS", "deploy,modify_project")
+    policy = PermissionPolicy.from_env()
+
+    assert policy.evaluate("custom_read").status == PermissionStatus.ALLOWED
+    assert policy.evaluate("deploy").status == PermissionStatus.REQUIRES_APPROVAL
+    assert policy.evaluate("deploy", owner_approved=True).status == PermissionStatus.ALLOWED
+
+
+def test_permission_policy_denies_unauthorized_access_even_if_owner_approved(monkeypatch):
+    from nick_ai.permissions import PermissionPolicy, PermissionStatus
+
+    monkeypatch.setenv("NICK_AUTO_APPROVED_ACTIONS", "unauthorized_access")
+    monkeypatch.setenv("NICK_APPROVAL_REQUIRED_ACTIONS", "")
+    decision = PermissionPolicy.from_env().evaluate(
+        "unauthorized_access",
+        owner_approved=True,
+    )
+    assert decision.status == PermissionStatus.DENIED
+
+
+def test_permission_policy_requires_approval_for_unknown_actions(monkeypatch):
+    from nick_ai.permissions import PermissionPolicy, PermissionStatus
+
+    monkeypatch.setenv("NICK_AUTO_APPROVED_ACTIONS", "research")
+    monkeypatch.setenv("NICK_APPROVAL_REQUIRED_ACTIONS", "")
+    assert PermissionPolicy.from_env().evaluate("unknown_action").status == PermissionStatus.REQUIRES_APPROVAL
