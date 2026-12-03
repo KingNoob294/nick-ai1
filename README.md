@@ -60,6 +60,7 @@ The free web service may sleep when idle. Its local filesystem can be temporary,
 
 - `GET /health` — service and provider status (never returns the secret).
 - `POST /api/chat` — JSON body: `{"message":"Hello","session_id":"a-long-random-session-id"}`.
+- `GET /api/history/{session_id}` — restore the latest 100 messages for one browser session.
 - `DELETE /api/history/{session_id}` — clear one session's stored chat history.
 
 If `NICK_API_TOKEN` is set, send `Authorization: Bearer YOUR_TOKEN` with API requests. The built-in browser page is intended for a private demo with this setting left empty; do not expose a token-protected deployment publicly until a login flow is configured.
@@ -75,4 +76,4 @@ pytest
 
 Nick AI only runs explicit, allow-listed local commands. It does not execute arbitrary shell commands, modify its own source, or autonomously deploy code. Browser automation, scheduled jobs, broader memory controls, and self-update workflows should be added behind explicit permissions and tests.
 
-Status: first runnable MVP; deployment and live model credentials are configured by the repository owner.
+Status: runnable MVP with conversation restoration; deployment and live model credentials are configured by the repository owner.
