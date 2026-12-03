@@ -63,6 +63,22 @@
   fetch('/health').then(r => r.json()).then(data => {
     status.textContent = 'متصل · ' + data.provider + ' · ' + data.model;
   }).catch(() => { status.textContent = 'وضعیت سرور نامشخص'; });
+  // Restore this browser's previous conversation from the server.
+  fetch('/api/history/' + encodeURIComponent(session))
+    .then(response => {
+      if (!response.ok) throw new Error('history unavailable');
+      return response.json();
+    })
+    .then(data => {
+      for (const item of data.messages || []) {
+        if (item.role === 'user' || item.role === 'assistant') {
+          bubble(item.content, item.role);
+        }
+      }
+    })
+    .catch(() => {
+      // A new or unavailable session simply starts with an empty chat.
+    });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const message = input.value.trim();
