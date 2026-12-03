@@ -143,3 +143,33 @@ def test_permission_policy_requires_approval_for_unknown_actions(monkeypatch):
     monkeypatch.setenv("NICK_AUTO_APPROVED_ACTIONS", "research")
     monkeypatch.setenv("NICK_APPROVAL_REQUIRED_ACTIONS", "")
     assert PermissionPolicy.from_env().evaluate("unknown_action").status == PermissionStatus.REQUIRES_APPROVAL
+
+
+def test_tool_registry_routes_commands_through_permission_engine(monkeypatch, tmp_path):
+    from nick_ai.permissions import PermissionPolicy, PermissionStatus
+    from nick_ai.tools import ToolRegistry
+
+    monkeypatch.setenv("NICK_AUTO_APPROVED_ACTIONS", "read_public")
+    monkeypatch.setenv("NICK_APPROVAL_REQUIRED_ACTIONS", "local_calculation")
+    registry = ToolRegistry(PermissionPolicy.from_env())
+
+    # /time is an approved read-only action.
+    assert "زمان محلی سرور" in registry.execute_command("/time")
+    # /calc is held because this test policy requires approval for it.
+    assert "تأیید مالک" in registry.execute_command("/calc 2+2")
+
+    decision = registry.policy.evaluate("local_calculation")
+    assert decision.status == PermissionStatus.REQUIRES_APPROVAL
+
+
+def test_tool_registry_does_not_run_blocked_operation(monkeypatch):
+    from nick_ai.permissions import PermissionPolicy
+    from nick_ai.tools import ToolRegistry
+
+    monkeypatch.setenv("NICK_AUTO_APPROVED_ACTIONS", "")
+    monkeypatch.setenv("NICK_APPROVAL_REQUIRED_ACTIONS", "dangerous_write")
+    registry = ToolRegistry(PermissionPolicy.from_env())
+    called = []
+    result = registry.execute("dangerous_write", lambda: called.append(True))
+    assert result is None
+    assert called == []
