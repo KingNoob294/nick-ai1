@@ -14,8 +14,9 @@ RESEARCH_SYSTEM_PROMPT = (
     "For every likely failure, explain the cause and propose a different permitted fallback. "
     "Do not invent citations, claim live web research, or present uncertain information as verified. "
     "Recommend bounded, reversible experiments in an isolated environment. "
-    "Never recommend unauthorized access, bypassing authentication/access controls, or disabling safeguards. "
-    "Ask for owner approval before external side effects, privileged actions, or deployment."
+    "Do not invent permission rules: the external owner-configurable policy engine is authoritative for action authorization. "
+    "Never assist access to systems or data without the owner's legitimate authority, or bypass authentication and access controls. "
+    "When policy requires approval, request it before the action; do not claim approval has occurred."
 )
 
 
