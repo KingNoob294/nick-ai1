@@ -12,7 +12,7 @@ A modular personal AI assistant with a mobile-friendly Persian chat interface, r
 - Research planning endpoint: `POST /api/research/plan` returns distinct research strategies, evaluation criteria, validation steps, and fallback rules.
 - Research mode asks the configured model to compare multiple approaches, disclose evidence gaps, and recommend reversible experiments.
 - Optional Bearer-token protection for the HTTP API.
-- Owner-configurable permission policy engine, separate from model prompts, with default auto-approval for research/public reads/local sandbox, explicit approval for higher-impact actions, and deny-by-default for unknown actions.
+- Owner-configurable permission policy engine, separate from model prompts. The tool registry now checks each built-in command before execution and emits structured audit events to the application logger. Defaults allow research, public reads, local calculations, and local sandbox actions; higher-impact actions require approval; unknown actions are not auto-approved.
 - Automated tests with GitHub Actions.
 
 ## Run locally
@@ -81,7 +81,7 @@ The current research layer creates a structured plan with four complementary str
 
 The selected operating model is hybrid: ordinary chat remains direct, research requests use a specialized research prompt, and future specialist model providers can be added behind the provider registry. The selected development model is sandbox-first: experiments must be isolated and reversible; external side effects and deployment require owner approval. This initial increment does not yet execute code changes autonomously, browse the live web, or call other AI providers.
 
-Research outputs must distinguish evidence from assumptions, must not fabricate citations, and must flag facts that need current source verification. Permission policy is configured by the owner through `NICK_AUTO_APPROVED_ACTIONS` and `NICK_APPROVAL_REQUIRED_ACTIONS`, independently of the model prompt. The engine defaults unknown actions to approval-required. Actions involving unauthorized access, credential theft, or bypassing access controls remain denied. This policy engine is an authorization decision layer only; tools are not yet wired to execute actions through it, and approval tokens, audit logging, and an OS-enforced sandbox remain future work.
+Research outputs must distinguish evidence from assumptions, must not fabricate citations, and must flag facts that need current source verification. Permission policy is configured by the owner through `NICK_AUTO_APPROVED_ACTIONS` and `NICK_APPROVAL_REQUIRED_ACTIONS`, independently of the model prompt. The engine defaults unknown actions to approval-required. Actions involving unauthorized access, credential theft, or bypassing access controls remain denied. The built-in tool registry is wired through the policy engine. Audit events are currently emitted to application logs; durable append-only log storage, signed/expiring owner approval tokens, and an OS-enforced sandbox remain future work. The current built-in tools are limited to help, local time, and calculator; no arbitrary shell or remote system execution is exposed.
 
 ## Tests
 
