@@ -106,8 +106,10 @@ def create_app(
                 reply = Agent(selected_provider).run_research(question, history)
             else:
                 reply = Agent(selected_provider).run(payload.message, history)
+        except HTTPException:
+            raise
         except Exception as exc:
-            raise HTTPException(status_code=502, detail=str(exc)) from exc
+            raise HTTPException(status_code=502, detail="The model provider could not complete the request") from exc
         store.add(payload.session_id, "user", payload.message)
         store.add(payload.session_id, "assistant", reply)
         return ChatResponse(
