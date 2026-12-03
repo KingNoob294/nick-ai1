@@ -50,3 +50,29 @@ def test_builtin_command(tmp_path):
     assert response.status_code == 200
     assert response.json()["reply"] == "25"
     assert response.json()["provider"] == "local-tool"
+
+
+def test_history_endpoint_restores_conversation(tmp_path):
+    app = create_app(make_settings(tmp_path / "history.db"), provider=FakeProvider())
+    client = TestClient(app)
+    session_id = "history-session-789"
+
+    sent = client.post(
+        "/api/chat",
+        json={"message": "سلام نیک", "session_id": session_id},
+    )
+    assert sent.status_code == 200
+
+    history = client.get(f"/api/history/{session_id}")
+    assert history.status_code == 200
+    assert history.json()["messages"] == [
+        {"role": "user", "content": "سلام نیک"},
+        {"role": "assistant", "content": "پاسخ آزمایشی نیک"},
+    ]
+
+
+def test_history_endpoint_rejects_invalid_session_id(tmp_path):
+    app = create_app(make_settings(tmp_path / "invalid-history.db"), provider=FakeProvider())
+    client = TestClient(app)
+    response = client.get("/api/history/short")
+    assert response.status_code == 400
