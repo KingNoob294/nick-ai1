@@ -42,7 +42,7 @@ class PermissionPolicy:
         return cls(
             auto_approved=read_set(
                 "NICK_AUTO_APPROVED_ACTIONS",
-                "research,read_public,local_sandbox",
+                "research,read_public,local_sandbox,local_calculation",
             ),
             approval_required=read_set(
                 "NICK_APPROVAL_REQUIRED_ACTIONS",
