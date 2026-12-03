@@ -9,6 +9,7 @@ from .agent import Agent
 from .config import Settings, load_settings
 from .memory import MemoryStore
 from .providers.registry import build_default_registry
+from .research import build_research_plan
 from .tools import ToolRegistry
 
 
@@ -98,7 +99,13 @@ def create_app(
 
         history = store.history(payload.session_id, settings.max_history)
         try:
-            reply = Agent(selected_provider).run(payload.message, history)
+            if payload.message.startswith("/research "):
+                question = payload.message[len("/research "):].strip()
+                if not question:
+                    raise HTTPException(status_code=400, detail="Research question is required")
+                reply = Agent(selected_provider).run_research(question, history)
+            else:
+                reply = Agent(selected_provider).run(payload.message, history)
         except Exception as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         store.add(payload.session_id, "user", payload.message)
@@ -109,6 +116,15 @@ def create_app(
             provider=selected_provider.name,
             model=settings.model,
         )
+
+    @app.post("/api/research/plan")
+    def research_plan(payload: ChatRequest, authorization: str | None = Header(default=None)):
+        authorize(authorization)
+        try:
+            plan = build_research_plan(payload.message)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return plan.to_dict()
 
     @app.delete("/api/history/{session_id}")
     def clear_history(session_id: str, authorization: str | None = Header(default=None)):
