@@ -76,3 +76,37 @@ def test_history_endpoint_rejects_invalid_session_id(tmp_path):
     client = TestClient(app)
     response = client.get("/api/history/short")
     assert response.status_code == 400
+
+
+
+def test_research_plan_returns_distinct_strategies(tmp_path):
+    app = create_app(make_settings(tmp_path / "research-plan.db"), provider=FakeProvider())
+    client = TestClient(app)
+    response = client.post(
+        "/api/research/plan",
+        json={"message": "Find a low-cost way to validate a business idea", "session_id": "research-plan-123"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["objective"] == "Find a low-cost way to validate a business idea"
+    assert len(data["strategies"]) >= 3
+    assert any("authorized" in rule for rule in data["operating_rules"])
+
+
+def test_research_command_uses_research_mode(tmp_path):
+    class RecordingProvider(FakeProvider):
+        def generate(self, messages):
+            self.messages = messages
+            return ModelResponse("تحلیل چندمسیره", "fake-model", self.name)
+
+    provider = RecordingProvider()
+    app = create_app(make_settings(tmp_path / "research-chat.db"), provider=provider)
+    client = TestClient(app)
+    response = client.post(
+        "/api/chat",
+        json={"message": "/research Compare three lawful ways to test a product", "session_id": "research-chat-123"},
+    )
+    assert response.status_code == 200
+    assert response.json()["reply"] == "تحلیل چندمسیره"
+    assert "research and strategy analyst" in provider.messages[0].content
+    assert provider.messages[-1].content == "Compare three lawful ways to test a product"
