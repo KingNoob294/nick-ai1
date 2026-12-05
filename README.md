@@ -88,3 +88,14 @@ Research outputs must distinguish evidence from assumptions, must not fabricate 
 Run `pytest` after installing the development dependencies. The repository CI workflow is the authoritative remote test result.
 
 Status: research-planning foundation added; live deployment, multi-provider orchestration, sandbox execution, and model credentials still require separate implementation and configuration.
+
+
+## 24/7 scheduled agent (experimental)
+
+A zero-infrastructure-cost scheduler prototype is available on the
+`feature/24-7-agent-scheduler` branch. See
+[`docs/24-7-architecture-fa.md`](docs/24-7-architecture-fa.md) for deployment
+steps. It uses Cloudflare Workers Cron + D1 to queue and run bounded text
+research tasks. The scheduler runs every 15 minutes; it is not a continuously
+executing or instant-response process. Model inference still requires an
+available provider quota or key, and free inference is not guaranteed.
