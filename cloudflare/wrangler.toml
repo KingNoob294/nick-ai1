@@ -1,0 +1,17 @@
+name = "nick-ai-scheduler"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nick-ai"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+NICK_MODEL = "Qwen/Qwen2.5-7B-Instruct"
+NICK_API_BASE = "https://router.huggingface.co/v1"
+MAX_TASKS_PER_TICK = "2"
