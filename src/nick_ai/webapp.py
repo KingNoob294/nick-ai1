@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from .agent import Agent
 from .config import Settings, load_settings
 from .memory import MemoryStore
+from .multi_agent import run_multi_agent
 from .providers.registry import build_default_registry
 from .research import build_research_plan
 from .tools import ToolRegistry
@@ -15,6 +16,11 @@ from .tools import ToolRegistry
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
+    session_id: str = Field(min_length=8, max_length=80)
+
+
+class MultiAgentRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=8000)
     session_id: str = Field(min_length=8, max_length=80)
 
 
@@ -43,7 +49,7 @@ def create_app(
     store = memory or MemoryStore(settings.database_path)
     tools = ToolRegistry()
 
-    app = FastAPI(title="Nick AI", version="0.3.0")
+    app = FastAPI(title="Nick AI", version="0.4.0")
     app.state.memory = store
     app.state.provider = selected_provider
 
@@ -59,6 +65,8 @@ def create_app(
             "provider": selected_provider.name,
             "model": settings.model,
             "api_key_configured": bool(settings.api_key) or settings.provider == "ollama",
+            "multi_agent": True,
+            "specialist_agents": 5,
         }
 
     @app.get("/")
@@ -86,6 +94,33 @@ def create_app(
     @app.post("/api/chat", response_model=ChatResponse)
     def chat(payload: ChatRequest, authorization: str | None = Header(default=None)):
         authorize(authorization)
+        if payload.message.startswith("/team "):
+            task = payload.message[len("/team "):].strip()
+            if not task:
+                raise HTTPException(status_code=400, detail="Multi-agent task is required")
+            history = store.history(payload.session_id, settings.max_history)
+            try:
+                result = tools.execute(
+                    "research",
+                    lambda: run_multi_agent(selected_provider, task, history),
+                )
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=502,
+                    detail="The multi-agent team could not complete the request",
+                ) from exc
+            if result is None:
+                raise HTTPException(status_code=403, detail="Multi-agent execution is not permitted")
+            reply = result["synthesis"]
+            store.add(payload.session_id, "user", payload.message)
+            store.add(payload.session_id, "assistant", reply)
+            return ChatResponse(
+                reply=reply,
+                session_id=payload.session_id,
+                provider="multi-agent",
+                model=settings.model,
+            )
+
         command_result = tools.execute_command(payload.message)
         if command_result is not None:
             store.add(payload.session_id, "user", payload.message)
@@ -118,6 +153,28 @@ def create_app(
             provider=selected_provider.name,
             model=settings.model,
         )
+
+    @app.post("/api/multi-agent")
+    def multi_agent(
+        payload: MultiAgentRequest,
+        authorization: str | None = Header(default=None),
+    ):
+        authorize(authorization)
+        history = store.history(payload.session_id, settings.max_history)
+        try:
+            result = tools.execute(
+                "research",
+                lambda: run_multi_agent(selected_provider, payload.task, history),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="The multi-agent team could not complete the request") from exc
+        if result is None:
+            raise HTTPException(status_code=403, detail="Multi-agent execution is not permitted")
+        store.add(payload.session_id, "user", "/team " + payload.task)
+        store.add(payload.session_id, "assistant", result["synthesis"])
+        return result
 
     @app.post("/api/research/plan")
     def research_plan(payload: ChatRequest, authorization: str | None = Header(default=None)):

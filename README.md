@@ -1,6 +1,6 @@
 # Nick AI
 
-A modular personal AI assistant with a mobile-friendly Persian chat interface, replaceable model providers, persistent conversation history, and a small allow-listed tool system.
+A modular personal AI assistant with a mobile-friendly Persian chat interface, replaceable model providers, persistent conversation history, a permission-checked tool system, and a five-specialist multi-agent workflow.
 
 ## Current capabilities
 
@@ -8,12 +8,21 @@ A modular personal AI assistant with a mobile-friendly Persian chat interface, r
 - OpenAI-compatible provider (Hugging Face Inference Providers, OpenRouter, or compatible gateways).
 - Ollama provider for a self-hosted model.
 - SQLite conversation history, separated by browser session.
-- Built-in commands: `/help`, `/time`, safe arithmetic with `/calc 12*(3+4)`, and research mode with `/research <question>`.
+- Built-in commands: `/help`, `/time`, safe arithmetic with `/calc 12*(3+4)`, research mode with `/research <question>`, and five-agent mode with `/team <task>`.
+- Multi-agent orchestration: five specialist model calls run concurrently (financial, development architect, programmer, web scout, and GitHub planning), followed by an orchestrator synthesis call.
+- Multi-agent API: `POST /api/multi-agent` with `{"task":"...","session_id":"a-long-random-session-id"}`.
 - Research planning endpoint: `POST /api/research/plan` returns distinct research strategies, evaluation criteria, validation steps, and fallback rules.
-- Research mode asks the configured model to compare multiple approaches, disclose evidence gaps, and recommend reversible experiments.
 - Optional Bearer-token protection for the HTTP API.
-- Owner-configurable permission policy engine, separate from model prompts. The tool registry now checks each built-in command before execution and emits structured audit events to the application logger. Defaults allow research, public reads, local calculations, and local sandbox actions; higher-impact actions require approval; unknown actions are not auto-approved.
+- Owner-configurable permission policy engine, separate from model prompts. Higher-impact actions require approval; unknown actions are not auto-approved.
 - Automated tests with GitHub Actions.
+
+## Multi-agent scope and limitations
+
+The five specialists currently perform concurrent analysis using the configured model provider. The orchestrator combines their reports into one prioritized answer. This is a real multi-call orchestration workflow, but it does not yet create five permanently running services or independent background workers.
+
+The Web Scout role currently produces a source-checking plan; live web and messaging-platform access requires approved connectors/adapters. The GitHub role currently produces repository/code-review plans; direct repository search, file modification, commits, and pull requests require a separately integrated GitHub adapter with narrowly scoped credentials. The model is explicitly instructed not to claim that browsing, messaging, testing, or repository actions occurred unless an external tool confirms them.
+
+A single user request invokes five specialist model calls plus one synthesis call. Provider usage limits and costs therefore apply. The workflow is synchronous from the user's perspective and can take longer than ordinary chat. Failed specialists are reported as unavailable; all specialists failing returns an error.
 
 ## Run locally
 
@@ -63,6 +72,7 @@ The free web service may sleep when idle. Its local filesystem can be temporary,
 
 - `GET /health` — service and provider status (never returns the secret).
 - `POST /api/chat` — JSON body: `{"message":"Hello","session_id":"a-long-random-session-id"}`.
+- `POST /api/multi-agent` — run five specialists in parallel and return their reports plus the orchestrator synthesis.
 - `GET /api/history/{session_id}` — restore the latest 100 messages for one browser session.
 - `DELETE /api/history/{session_id}` — clear one session's stored chat history.
 
@@ -75,16 +85,13 @@ pip install -e ".[dev]"
 pytest
 ```
 
-## Research-first architecture and safety
+## Security and operating rules
 
-The current research layer creates a structured plan with four complementary strategies: problem decomposition, alternative comparison, evidence review, and controlled experiments. Use `/research <question>` in chat to ask the configured model for a multi-path analysis, or call `POST /api/research/plan` for a deterministic plan without an inference request.
+- Distinguish evidence from assumptions; never fabricate citations or claim live research without source results.
+- The permission policy is authoritative for application actions. Unknown actions require approval.
+- Never access systems or data without authorization, bypass authentication, or collect credentials.
+- Check repository licenses and attribution obligations before reusing code.
+- External writes, deployment, account changes, and credential access must require owner approval.
+- Keep secrets out of source control and logs.
 
-The selected operating model is hybrid: ordinary chat remains direct, research requests use a specialized research prompt, and future specialist model providers can be added behind the provider registry. The selected development model is sandbox-first: experiments must be isolated and reversible; external side effects and deployment require owner approval. This initial increment does not yet execute code changes autonomously, browse the live web, or call other AI providers.
-
-Research outputs must distinguish evidence from assumptions, must not fabricate citations, and must flag facts that need current source verification. Permission policy is configured by the owner through `NICK_AUTO_APPROVED_ACTIONS` and `NICK_APPROVAL_REQUIRED_ACTIONS`, independently of the model prompt. The engine defaults unknown actions to approval-required. Actions involving unauthorized access, credential theft, or bypassing access controls remain denied. The built-in tool registry is wired through the policy engine. Audit events are currently emitted to application logs; durable append-only log storage, signed/expiring owner approval tokens, and an OS-enforced sandbox remain future work. The current built-in tools are limited to help, local time, and calculator; no arbitrary shell or remote system execution is exposed.
-
-## Tests
-
-Run `pytest` after installing the development dependencies. The repository CI workflow is the authoritative remote test result.
-
-Status: research-planning foundation added; live deployment, multi-provider orchestration, sandbox execution, and model credentials still require separate implementation and configuration.
+The multi-agent workflow is an initial orchestration foundation. Persistent independent workers, durable audit storage, live web/messaging adapters, and a permissioned GitHub execution adapter remain separate implementation steps.
