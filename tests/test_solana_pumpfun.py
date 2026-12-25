@@ -117,9 +117,9 @@ def test_extract_created_mint_from_inner_instruction_and_loaded_address():
                 "index": 0,
                 "instructions": [{
                     "programId": PUMP_PROGRAM_ID,
-                    "accounts": [0, 1, 2],
+                    "accounts": [2, 0, 1],
                 }],
             }],
         },
     }}
-    assert extract_created_mint(tx, "inner-create") == "payer"
+    assert extract_created_mint(tx, "inner-create") == mint
