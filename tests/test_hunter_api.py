@@ -61,6 +61,13 @@ def test_hunter_api_reports_disconnected_read_only_state(tmp_path):
     assert status.json() == {
         "mode": "alert_only", "connection": "disconnected", "provider": None,
         "events_count": 0, "last_event_at": None, "trading_enabled": False,
+        "whale_tracker": {
+            "enabled": False,
+            "programs": {"pumpfun": "disconnected", "pumpswap": "disconnected"},
+            "observations_count": 0,
+            "threshold_sol": 5.0,
+            "privacy": "token-level aggregates only; wallet identifiers are not retained",
+        },
     }
 
     events = client.get("/api/hunter/events")
@@ -88,3 +95,14 @@ def test_hunter_analysis_endpoint_returns_explainable_assessment(tmp_path):
         "hunter", "contrarian", "challenger"
     }
     assert payload["items"][0]["perspectives"]["conservative_disposition"] == "REJECT"
+
+
+def test_whale_api_returns_empty_read_only_token_aggregates(tmp_path):
+    app = create_app(make_settings(tmp_path / "hunter-whales.db"))
+    client = TestClient(app)
+    response = client.get("/api/hunter/whales")
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [], "count": 0, "mode": "read_only_token_aggregates",
+        "trading_enabled": False,
+    }
