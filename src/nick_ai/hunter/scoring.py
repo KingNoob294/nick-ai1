@@ -85,9 +85,21 @@ def assess_token(event: MarketEvent) -> dict:
             risks.append("Reported market capitalization exceeds $1 million.")
 
     coverage = round(known / total * 100)
-    if event.liquidity_usd is None or event.liquidity_usd < 1_000:
+    # Missing observations are uncertainty, not proof of elevated market risk.
+    measured_high_risk = event.liquidity_usd is not None and event.liquidity_usd < 1_000
+    measured_medium_risk = (
+        (event.liquidity_usd is not None and event.liquidity_usd < 2_500)
+        or event.volume_5m_usd == 0
+        or (event.tx_count_5m is not None and event.tx_count_5m < 5)
+        or (event.market_cap_usd is not None and event.market_cap_usd <= 0)
+    )
+    if measured_high_risk:
         risk = "high"
-    elif event.liquidity_usd < 2_500 or risks:
+    elif measured_medium_risk:
+        risk = "medium"
+    elif missing:
+        risk = "unknown"
+    elif risks:
         risk = "medium"
     else:
         risk = "low"
