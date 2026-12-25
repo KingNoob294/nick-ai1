@@ -26,9 +26,29 @@ def test_hunter_dashboard_shows_api_backed_read_only_state(tmp_path):
 
     assert response.status_code == 200
     assert "HUNTER AI" in response.text
+    assert '<link rel="manifest" href="/manifest.webmanifest">' in response.text
+    assert 'navigator.serviceWorker.register("/sw.js")' in response.text
     assert 'fetch("/api/hunter/status"' in response.text
     assert 'fetch("/api/hunter/events?limit=30"' in response.text
     assert "اتصال منبع بازار هنوز برقرار نشده" in response.text
     assert "۰/۸" in response.text
     assert "تعریف‌شده، اجرا نشده" in response.text
     assert "خریدوفروش، اتصال کیف پول، امضای تراکنش و انتقال دارایی" in response.text
+
+ 
+def test_hunter_pwa_assets_are_served(tmp_path):
+    app = create_app(make_settings(tmp_path / "hunter-pwa.db"))
+    client = TestClient(app)
+
+    manifest = client.get("/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert manifest.json()["display"] == "standalone"
+    assert manifest.json()["start_url"] == "/hunter"
+
+    worker = client.get("/sw.js")
+    assert worker.status_code == 200
+    assert "CACHE_NAME" in worker.text
+
+    icon = client.get("/icons/hunter.svg")
+    assert icon.status_code == 200
+    assert "<svg" in icon.text
