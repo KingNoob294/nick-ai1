@@ -28,7 +28,7 @@ def review_perspectives(event: MarketEvent) -> dict:
 
     contrarian_reasons = []
     if liquidity is None:
-        contrarian_reasons.append("Liquidity is unknown.")
+        contrarian_reasons.append("Liquidity is unknown; this is uncertainty, not a confirmed failure.")
     elif liquidity < 2_500:
         contrarian_reasons.append("Liquidity is below $2,500.")
     if volume == 0:
@@ -36,8 +36,12 @@ def review_perspectives(event: MarketEvent) -> dict:
     if tx_count is not None and tx_count < 5:
         contrarian_reasons.append("Fewer than five recent transactions are reported.")
     if assessment["risk_level"] == "high":
-        contrarian_reasons.append("The overall risk classifier is high.")
-    contrarian_vote = "REJECT" if contrarian_reasons else "WAIT"
+        contrarian_reasons.append("The overall risk classifier is high based on measured conditions.")
+    hard_reject = (
+        (liquidity is not None and liquidity < 1_000)
+        or (volume == 0 and tx_count is not None and tx_count < 5)
+    )
+    contrarian_vote = "REJECT" if hard_reject else "WAIT"
     if not contrarian_reasons:
         contrarian_reasons.append("No hard rejection trigger was found, but independent confirmation is still required.")
 
@@ -48,7 +52,7 @@ def review_perspectives(event: MarketEvent) -> dict:
         challenger_reasons.append("Evidence coverage is too low for a confident assessment.")
     if not challenger_reasons:
         challenger_reasons.append("Check source quality, timestamp freshness, and whether reported metrics are independently verifiable.")
-    challenger_vote = "WAIT" if assessment["confidence"] == "low" or assessment["risk_level"] == "high" else "WATCH"
+    challenger_vote = "WAIT" if assessment["confidence"] == "low" or assessment["risk_level"] in {"high", "unknown"} else "WATCH"
 
     votes = {
         "hunter": {"vote": hunter_vote, "evidence": hunter_evidence},
