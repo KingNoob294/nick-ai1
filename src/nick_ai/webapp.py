@@ -186,7 +186,11 @@ def create_app(
         # added to or compared as if they were SOL-denominated quote flow.
         market_by_mint = {}
         for event in app.state.hunter_events.latest(500):
-            if event.token_address not in market_by_mint:
+            has_market_observation = any(value is not None for value in (
+                event.price_usd, event.market_cap_usd, event.liquidity_usd,
+                event.volume_5m_usd, event.tx_count_5m,
+            ))
+            if has_market_observation and event.token_address not in market_by_mint:
                 market_by_mint[event.token_address] = {
                     "price_usd": event.price_usd,
                     "market_cap_usd": event.market_cap_usd,
