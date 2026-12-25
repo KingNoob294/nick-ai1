@@ -53,11 +53,11 @@ When `HUNTER_SOLANA_ENABLED=true`, HUNTER also opens two independent read-only S
 - Pump bonding-curve program: `6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P`
 - PumpSwap AMM program: `pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA`
 
-The tracker parses successful buy/sell/swap transactions and aggregates observations by token mint: observed buy/sell counts, SOL-denominated quote flow when available, net flow, largest observed trade, and large-trade counts. The default large-trade threshold is 5 SOL and can be changed with server-side `HUNTER_WHALE_THRESHOLD_SOL`.
+The tracker parses successful buy/sell/swap transactions and aggregates observations by token mint: observed buy/sell counts, SOL-denominated quote flow when available, net flow, largest observed trade, and large-trade counts. SOL flow is explicitly labeled in SOL and reports priced versus unpriced event counts. The default large-trade threshold is 5 SOL and can be changed with server-side `HUNTER_WHALE_THRESHOLD_SOL`.
 
 Wallet public keys are used transiently to pair token and quote balance changes within a transaction; they are not stored, returned, or used to build wallet profiles. No follower graph or person-level tracking is performed.
 
-**Data-quality boundary:** wrapped-SOL token-balance deltas are treated as observed quote amounts. Native SOL balance deltas are only estimates because rent, fees, and other transfers can affect the same transaction. Estimated native-SOL amounts are displayed as estimated and do not independently trigger a confirmed whale classification. USD volume and liquidity are not fabricated; they remain unavailable until a reliable quote conversion or pool snapshot is present.
+**Data-quality boundary:** wrapped-SOL token-balance deltas are treated as observed quote amounts. Native SOL balance deltas are not counted as trade volume because rent, fees, and other transfers can affect the same transaction. USD price, market cap, liquidity, and five-minute volume are separately sourced market metrics. The whale endpoint attaches the latest available USD market snapshot for the same mint, but these USD market metrics are not represented as the USD value of whale trades and are not added to SOL flow. No SOL-to-USD conversion is invented.
 
 The read-only aggregate endpoint is `GET /api/hunter/whales?limit=50`. Connector status is included in `GET /api/hunter/status`. Public shared Solana RPC is rate-limited and may miss events; this is a best-effort monitor, not guaranteed complete 24/7 coverage.
 
@@ -65,3 +65,11 @@ The read-only aggregate endpoint is `GET /api/hunter/whales?limit=50`. Connector
 ### Conservative SOL quote accounting
 
 The whale tracker counts SOL volume only when the signer's Wrapped SOL token-balance delta is available. It deliberately does not infer trade volume from the signer's native SOL pre/post balance delta, because transaction fees, rent/account creation, and unrelated transfers can contaminate that figure. If no exact quote-token delta is available, SOL volume and net flow remain null and the observation cannot qualify as a confirmed SOL whale trade. Exact native-SOL trade amounts require decoding the active Pump/PumpSwap instruction or emitted trade event against the current program IDL.
+
+
+
+## Market-data consistency and confidence
+
+Pool-sensitive USD metrics are taken from one provider snapshot for the selected pool. HUNTER does not fill missing DEX Screener fields using a different GeckoTerminal pool, because that can combine liquidity from one pool with volume from another. A partial snapshot remains partial.
+
+The assessment reports data coverage separately from evidence confidence. Confidence is a qualitative assessment of evidence reliability, not a probability of profit or price direction. An unusually high five-minute USD volume relative to reported USD liquidity (over 20x) is flagged for verification and lowers evidence confidence even when all fields are populated. The dashboard displays USD market metrics separately from SOL-denominated on-chain quote flow.
