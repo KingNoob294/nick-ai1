@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1220">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/hunter.svg" type="image/svg+xml">
   <title>HUNTER AI | نیک</title>
   <style>
     :root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#0b1220;color:#e8eef8}
@@ -104,6 +106,11 @@
     notice.textContent = "ارتباط با API برقرار نشد؛ وضعیت بازار قابل تأیید نیست.";
   }
 })();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  }
 </script>
 
 </body>
