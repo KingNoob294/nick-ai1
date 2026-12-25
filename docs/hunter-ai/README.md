@@ -55,3 +55,8 @@ The backend now contains an opt-in server-side WebSocket consumer for PumpPortal
 Enable it only on a deployed backend by setting `HUNTER_PUMPPORTAL_ENABLED=true` in the server environment and restarting the service. When unset (the default), the connector remains disabled and the API reports disconnected. The Android app never opens the provider WebSocket directly. The provider is unofficial and availability/terms may change. The stream is for research and alerts only; trading, wallets, signing, orders, and transfers remain out of scope.
 
 The feed is not enabled by committing an environment flag: operators must deliberately enable it on the backend. Do not put credentials or secrets in the mobile app or repository.
+
+
+## Server deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the zero-cost Render deployment steps, limits, and health-check validation.
