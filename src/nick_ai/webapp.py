@@ -15,6 +15,7 @@ from .config import Settings, load_settings
 from .memory import MemoryStore
 from .hunter.store import MarketEventStore
 from .hunter.scoring import assess_token
+from .hunter.roles import review_perspectives
 from .providers.registry import build_default_registry
 from .research import build_research_plan
 from .tools import ToolRegistry
@@ -165,6 +166,7 @@ def create_app(
                 {
                     "event": item.model_dump(mode="json"),
                     "assessment": assess_token(item),
+                    "perspectives": review_perspectives(item),
                 }
                 for item in items
             ],
