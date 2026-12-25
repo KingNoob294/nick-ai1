@@ -57,3 +57,8 @@ A native APK/AAB remains a subsequent packaging milestone (Capacitor or a native
 ## Native Android APK milestone
 
 A Capacitor wrapper and GitHub Actions debug-APK workflow have been added. The workflow builds a test APK artifact; this is not yet a signed release. The Android app supports a user-configured HTTPS backend base URL saved locally on the device. Backend deployment, CORS configuration, device installation testing, and signed release packaging remain open acceptance steps.
+
+
+## Milestone 3 implementation note
+
+An initial deterministic scoring engine is available at `src/nick_ai/hunter/scoring.py` and is exposed through `GET /api/hunter/analysis`. It evaluates only available normalized USD liquidity, five-minute USD volume, five-minute transaction count, and market capitalization. Missing fields are listed explicitly, data coverage and confidence are reported, and low/unknown liquidity forces a high-risk classification. This is a transparent triage heuristic, not a profitability prediction or investment recommendation. It does not yet include independent multi-role votes or evidence-preserving deliberation.
