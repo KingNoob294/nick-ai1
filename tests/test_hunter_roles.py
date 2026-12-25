@@ -46,3 +46,12 @@ def test_hunter_waits_without_a_score_and_explains_why():
     assert hunter["vote"] == "WAIT"
     assert "No score generated" in hunter["evidence"][0]
     assert result["conservative_disposition"] == "WAIT"
+
+
+
+def test_challenger_waits_when_volume_and_liquidity_are_inconsistent():
+    result = review_perspectives(make_event(liquidity_usd=2.3953, volume_5m_usd=191.95))
+    challenger = result["pre_discussion_votes"]["challenger"]
+    assert challenger["vote"] == "WAIT"
+    assert any("exceeds 20x" in item for item in challenger["evidence"])
+    assert result["conservative_disposition"] == "WAIT"
