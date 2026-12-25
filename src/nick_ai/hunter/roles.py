@@ -16,11 +16,13 @@ def review_perspectives(event: MarketEvent) -> dict:
     tx_count = event.tx_count_5m
 
     hunter_vote = "WATCH" if (
-        score >= 65 and liquidity is not None and liquidity >= 2_500
-        and assessment["confidence"] != "low"
+        score is not None and score >= 65 and liquidity is not None
+        and liquidity >= 2_500 and assessment["confidence"] != "low"
     ) else "WAIT"
     hunter_evidence = [
-        f"Composite heuristic score: {score}/100.",
+        f"Composite heuristic score: {score}/100."
+        if score is not None
+        else "No score generated because all required market metrics are missing.",
         "Liquidity and activity thresholds determine whether the token enters watch status.",
     ]
 
