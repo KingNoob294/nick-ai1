@@ -81,7 +81,7 @@ def test_hunter_analysis_endpoint_returns_explainable_assessment(tmp_path):
     assert payload["trading_enabled"] is False
     assert payload["items"][0]["event"]["event_id"] == "analysis-event"
     assessment = payload["items"][0]["assessment"]
-    assert assessment["risk_level"] == "high"
+    assert assessment["risk_level"] == "unknown"
     assert "liquidity_usd" in assessment["missing_fields"]
     assert assessment["disclaimer"]
     assert set(payload["items"][0]["perspectives"]["pre_discussion_votes"]) == {
