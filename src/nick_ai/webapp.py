@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import asyncio
+import os
+from datetime import datetime
+
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -56,6 +60,42 @@ def create_app(
     app.state.memory = store
     app.state.provider = selected_provider
     app.state.hunter_events = MarketEventStore()
+    app.state.hunter_connection = "disconnected"
+    app.state.hunter_last_event_at = None
+    app.state.hunter_stop_event = asyncio.Event()
+    app.state.hunter_task = None
+    app.state.hunter_stream_enabled = os.getenv("HUNTER_PUMPPORTAL_ENABLED", "").lower() == "true"
+
+    def update_hunter_status(connection: str, last_event_at: datetime | None) -> None:
+        app.state.hunter_connection = connection
+        if last_event_at is not None:
+            app.state.hunter_last_event_at = last_event_at.isoformat()
+
+    @app.on_event("startup")
+    async def start_hunter_stream() -> None:
+        if not app.state.hunter_stream_enabled:
+            return
+        from .hunter.pumpportal_stream import run_new_token_stream
+        app.state.hunter_stop_event.clear()
+        app.state.hunter_task = asyncio.create_task(
+            run_new_token_stream(
+                app.state.hunter_events,
+                app.state.hunter_stop_event,
+                update_hunter_status,
+            ),
+            name="hunter-pumpportal-readonly",
+        )
+
+    @app.on_event("shutdown")
+    async def stop_hunter_stream() -> None:
+        app.state.hunter_stop_event.set()
+        task = app.state.hunter_task
+        if task is not None:
+            try:
+                await asyncio.wait_for(task, timeout=5)
+            except asyncio.TimeoutError:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
 
     def authorize(authorization: str | None) -> None:
         if settings.api_token and authorization != f"Bearer {settings.api_token}":
@@ -95,11 +135,13 @@ def create_app(
     @app.get("/api/hunter/status")
     def hunter_status():
         """Return truthful read-only market connector status."""
+        enabled = app.state.hunter_stream_enabled
         return {
             "mode": "alert_only",
-            "connection": "disconnected",
-            "provider": None,
+            "connection": app.state.hunter_connection if enabled else "disconnected",
+            "provider": "pumpportal_unofficial" if enabled else None,
             "events_count": app.state.hunter_events.count(),
+            "last_event_at": app.state.hunter_last_event_at if enabled else None,
             "trading_enabled": False,
         }
 
