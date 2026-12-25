@@ -65,3 +65,11 @@ An initial deterministic scoring engine is available at `src/nick_ai/hunter/scor
 
 
 The first three review roles are currently deterministic rule-based perspectives, not separate autonomous AI models. Their pre-discussion votes and evidence are retained in each API response. The conservative disposition chooses REJECT over WAIT over WATCH whenever roles disagree; it is a review triage result, not a trading signal.
+
+
+### Token detail experience
+- [x] Expandable token detail view on the mobile dashboard.
+- [x] Display available market metrics, coverage/confidence, positive factors, risk flags, and missing fields.
+- [x] Display the implemented Hunter, Contrarian, and Challenger rule-based votes with their evidence.
+- [x] Keep missing values explicit and preserve alert-only behavior.
+- [ ] Validate the refreshed dashboard and Android APK through CI and device testing.
