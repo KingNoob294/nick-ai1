@@ -11,7 +11,7 @@ on:
       - "web/icons/**"
       - "package.json"
       - "package-lock.json"
-      - "capacitor.config.ts"
+      - "capacitor.config.json"
       - "scripts/**"
       - ".github/workflows/android-apk.yml"
 
