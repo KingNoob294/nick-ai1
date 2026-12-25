@@ -45,3 +45,18 @@ The older PumpPortal adapter remains in the repository for historical tests/refe
 ## Safety and scope
 
 HUNTER is alert-only research software. It does not connect a wallet, request seed phrases or private keys, sign transactions, submit orders, buy or sell tokens, or transfer assets. No trading feed or paid API subscription is enabled.
+
+
+## Token-level whale activity (Pump.fun + PumpSwap)
+
+When `HUNTER_SOLANA_ENABLED=true`, HUNTER also opens two independent read-only Solana WebSocket subscriptions:
+- Pump bonding-curve program: `6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P`
+- PumpSwap AMM program: `pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA`
+
+The tracker parses successful buy/sell/swap transactions and aggregates observations by token mint: observed buy/sell counts, SOL-denominated quote flow when available, net flow, largest observed trade, and large-trade counts. The default large-trade threshold is 5 SOL and can be changed with server-side `HUNTER_WHALE_THRESHOLD_SOL`.
+
+Wallet public keys are used transiently to pair token and quote balance changes within a transaction; they are not stored, returned, or used to build wallet profiles. No follower graph or person-level tracking is performed.
+
+**Data-quality boundary:** wrapped-SOL token-balance deltas are treated as observed quote amounts. Native SOL balance deltas are only estimates because rent, fees, and other transfers can affect the same transaction. Estimated native-SOL amounts are displayed as estimated and do not independently trigger a confirmed whale classification. USD volume and liquidity are not fabricated; they remain unavailable until a reliable quote conversion or pool snapshot is present.
+
+The read-only aggregate endpoint is `GET /api/hunter/whales?limit=50`. Connector status is included in `GET /api/hunter/status`. Public shared Solana RPC is rate-limited and may miss events; this is a best-effort monitor, not guaranteed complete 24/7 coverage.
