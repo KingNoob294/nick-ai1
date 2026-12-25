@@ -66,7 +66,11 @@ def test_hunter_api_reports_disconnected_read_only_state(tmp_path):
             "programs": {"pumpfun": "disconnected", "pumpswap": "disconnected"},
             "observations_count": 0,
             "threshold_sol": 5.0,
-            "privacy": "token-level aggregates only; wallet identifiers are not retained",
+            "privacy": (
+                "bounded in-memory whale trade records include uniquely attributed "
+                "public trader addresses; no cross-token wallet profiles or persistent "
+                "wallet history"
+            ),
         },
     }
 
@@ -106,7 +110,6 @@ def test_whale_api_returns_empty_read_only_token_aggregates(tmp_path):
         "items": [], "count": 0, "mode": "read_only_token_aggregates",
         "trading_enabled": False,
     }
-
 
 
 def test_whale_api_attaches_separate_usd_market_metrics(tmp_path):
