@@ -20,3 +20,13 @@ The first parser accepts only documented token identity fields (mint, name, symb
 ## Android installation
 
 The dashboard now exposes a web app manifest, a minimal service worker, and an app icon. On an HTTPS deployment, Android Chrome can offer installation as a standalone PWA. The service worker caches only the app shell; /api/ responses remain network-only so stale market data is not presented as live. This is not yet a signed APK/AAB.
+
+
+
+## Live market metrics: provider constraint and safe operating mode
+
+The production PumpPortal connection currently uses only `subscribeNewToken`, which is the free token-creation stream. PumpPortal's current documentation states that `subscribeTokenTrade` requires an API key and a linked wallet funded with at least 0.02 SOL; streamed trade messages are metered at 0.01 SOL per 10,000 events. HUNTER does not enable this paid stream, request wallet credentials, or incur these charges.
+
+Until a separately reviewed and approved market-data source is configured, price, USD liquidity, five-minute USD volume, and transaction counts remain unknown. Unknown values must remain null. The scoring engine now returns no numeric score when coverage is zero and marks partial-data scores as provisional. Role perspectives must WAIT when no score can be produced; the conservative disposition remains risk-first.
+
+No USD conversion is inferred from SOL-denominated fields. No wallet, order, transaction-signing, or trading functionality is introduced.
