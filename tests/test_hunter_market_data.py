@@ -133,7 +133,7 @@ def test_refresh_scheduler_stops_retrying_complete_event():
     assert refreshed == 0
     assert complete.event_id not in state
 
-def test_gecko_fills_missing_fields_when_dex_returns_partial_snapshot(monkeypatch):
+def test_gecko_does_not_mix_pool_metrics_when_dex_returns_partial_snapshot(monkeypatch):
     calls = []
     def fake_get(url, **kwargs):
         calls.append(url)
@@ -152,11 +152,12 @@ def test_gecko_fills_missing_fields_when_dex_returns_partial_snapshot(monkeypatc
         }}]}
     monkeypatch.setattr(market_data, "_get_json", fake_get)
     enriched = market_data.enrich_market_event(event())
-    assert len(calls) == 2
-    # DEX values have priority; Gecko fills only missing fields.
+    assert len(calls) == 1
+    # Keep one pool/provider snapshot; do not combine unlike pool metrics.
     assert enriched.price_usd == 0.25
     assert enriched.liquidity_usd == 1500
-    assert enriched.market_cap_usd == 45000
-    assert enriched.volume_5m_usd == 700
-    assert enriched.tx_count_5m == 7
-    assert enriched.source.endswith("+dexscreener+geckoterminal")
+    assert enriched.market_cap_usd is None
+    assert enriched.volume_5m_usd is None
+    assert enriched.tx_count_5m is None
+    assert enriched.market_data_status == "partial"
+    assert enriched.source.endswith("+dexscreener")
