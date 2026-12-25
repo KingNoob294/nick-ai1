@@ -154,8 +154,52 @@ class WhaleActivityStore:
                 sell_sol = sum(e["quote_amount_sol"] for e in sells if isinstance(e.get("quote_amount_sol"), (int, float)))
                 whale_buys = sum(1 for e in buys if e.get("is_whale"))
                 whale_sells = sum(1 for e in sells if e.get("is_whale"))
+
+                def summarize_window(minutes: int) -> dict[str, Any]:
+                    cutoff = datetime.now(timezone.utc).timestamp() - minutes * 60
+                    recent = []
+                    for event in values:
+                        try:
+                            stamp = datetime.fromisoformat(event["observed_at"].replace("Z", "+00:00")).timestamp()
+                        except (KeyError, TypeError, ValueError):
+                            continue
+                        if stamp >= cutoff:
+                            recent.append(event)
+                    recent_buys = [event for event in recent if event.get("side") == "buy"]
+                    recent_sells = [event for event in recent if event.get("side") == "sell"]
+                    recent_priced = [event for event in recent if isinstance(event.get("quote_amount_sol"), (int, float))]
+                    recent_buy_sol = sum(event["quote_amount_sol"] for event in recent_buys
+                                         if isinstance(event.get("quote_amount_sol"), (int, float)))
+                    recent_sell_sol = sum(event["quote_amount_sol"] for event in recent_sells
+                                          if isinstance(event.get("quote_amount_sol"), (int, float)))
+                    has_volume = bool(recent_priced)
+                    net = round(recent_buy_sol - recent_sell_sol, 9) if has_volume else None
+                    total = recent_buy_sol + recent_sell_sol
+                    return {
+                        "window_minutes": minutes,
+                        "trades_observed": len(recent),
+                        "buy_count": len(recent_buys),
+                        "sell_count": len(recent_sells),
+                        "buy_volume_sol": round(recent_buy_sol, 9) if has_volume else None,
+                        "sell_volume_sol": round(recent_sell_sol, 9) if has_volume else None,
+                        "net_flow_sol": net,
+                        "buy_pressure_pct": round(recent_buy_sol / total * 100, 1) if total > 0 else None,
+                        "flow_direction": (
+                            "inflow" if net is not None and net > 0
+                            else "outflow" if net is not None and net < 0
+                            else "balanced" if net is not None
+                            else "unknown"
+                        ),
+                        "whale_buy_count": sum(1 for event in recent_buys if event.get("is_whale")),
+                        "whale_sell_count": sum(1 for event in recent_sells if event.get("is_whale")),
+                        "priced_trade_count": len(recent_priced),
+                        "unpriced_trade_count": len(recent) - len(recent_priced),
+                    }
+
                 rows.append({
                     "token_address": mint,
+                    "flow_5m": summarize_window(5),
+                    "flow_15m": summarize_window(15),
                     "trades_observed": len(values),
                     "buy_count": len(buys),
                     "sell_count": len(sells),
