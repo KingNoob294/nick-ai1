@@ -49,10 +49,12 @@ def review_perspectives(event: MarketEvent) -> dict:
     if assessment["data_coverage"] < 75:
         challenger_reasons.append("Less than 75% of required market fields are available.")
     if assessment["confidence"] == "low":
-        challenger_reasons.append("Evidence coverage is too low for a confident assessment.")
+        challenger_reasons.append(assessment.get("confidence_basis", "Evidence reliability is too low for a confident assessment."))
+    for flag in assessment.get("consistency_flags", []):
+        challenger_reasons.append(flag)
     if not challenger_reasons:
         challenger_reasons.append("Check source quality, timestamp freshness, and whether reported metrics are independently verifiable.")
-    challenger_vote = "WAIT" if assessment["confidence"] == "low" or assessment["risk_level"] in {"high", "unknown"} else "WATCH"
+    challenger_vote = "WAIT" if assessment["confidence"] == "low" or assessment["risk_level"] in {"high", "unknown"} or assessment.get("consistency_flags") else "WATCH"
 
     votes = {
         "hunter": {"vote": hunter_vote, "evidence": hunter_evidence},
