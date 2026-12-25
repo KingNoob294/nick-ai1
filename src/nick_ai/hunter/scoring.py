@@ -129,7 +129,7 @@ def assess_token(event: MarketEvent) -> dict:
         else "unknown"
     )
     confidence_basis = (
-        "Market metrics contain a consistency warning."
+        "Market metrics contain a consistency warning; confidence is evidence reliability, not a probability of profit."
         if consistency_flags
         else "Based on availability of required market fields; not a probability of profit."
     )
