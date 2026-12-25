@@ -86,3 +86,45 @@ def test_provider_throttle_enforces_minimum_interval(monkeypatch):
     market_data._throttle("test-provider", 0.25)
     assert sleeps == [0.25]
     market_data._LAST_REQUEST_AT.pop("test-provider", None)
+
+
+def test_store_replace_updates_event_without_duplicate():
+    from nick_ai.hunter.store import MarketEventStore
+    store = MarketEventStore()
+    original = event()
+    store.add(original)
+    updated = original.model_copy(update={"price_usd": 0.01})
+    assert store.replace(original.event_id, updated)
+    assert store.count() == 1
+    assert store.latest(1)[0].price_usd == 0.01
+
+def test_scheduled_refresh_retries_incomplete_event_and_replaces_it():
+    import asyncio
+    from nick_ai.hunter.market_refresh import refresh_incomplete_events_once
+    from nick_ai.hunter.store import MarketEventStore
+    store = MarketEventStore()
+    original = event()
+    store.add(original)
+    state = {}
+    def fake_enrich(item):
+        return item.model_copy(update={"price_usd": 0.02})
+    refreshed = asyncio.run(refresh_incomplete_events_once(store, state, now=100.0, enrich=fake_enrich))
+    assert refreshed == 1
+    assert store.count() == 1
+    assert store.latest(1)[0].price_usd == 0.02
+    assert state[original.event_id].attempts == 1
+    refreshed = asyncio.run(refresh_incomplete_events_once(store, state, now=120.0, enrich=fake_enrich))
+    assert refreshed == 0
+    assert state[original.event_id].attempts == 1
+
+def test_refresh_scheduler_stops_retrying_complete_event():
+    import asyncio
+    from nick_ai.hunter.market_refresh import refresh_incomplete_events_once
+    from nick_ai.hunter.store import MarketEventStore
+    store = MarketEventStore()
+    complete = event().model_copy(update={"price_usd": 1.0, "market_cap_usd": 2.0, "liquidity_usd": 3.0, "volume_5m_usd": 4.0, "tx_count_5m": 5})
+    store.add(complete)
+    state = {}
+    refreshed = asyncio.run(refresh_incomplete_events_once(store, state, now=100.0, enrich=lambda item: item))
+    assert refreshed == 0
+    assert complete.event_id not in state
