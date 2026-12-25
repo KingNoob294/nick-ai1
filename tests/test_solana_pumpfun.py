@@ -102,3 +102,24 @@ def test_stream_uses_solana_logs_subscription_and_stores_pumpfun_event():
         assert "connected" in statuses
 
     asyncio.run(scenario())
+
+
+def test_extract_created_mint_from_inner_instruction_and_loaded_address():
+    mint = "MintFromLookupTable"
+    tx = {"result": {
+        "transaction": {"message": {
+            "accountKeys": ["payer", PUMP_PROGRAM_ID],
+            "instructions": [],
+        }},
+        "meta": {
+            "loadedAddresses": {"writable": [mint], "readonly": []},
+            "innerInstructions": [{
+                "index": 0,
+                "instructions": [{
+                    "programId": PUMP_PROGRAM_ID,
+                    "accounts": [0, 1, 2],
+                }],
+            }],
+        },
+    }}
+    assert extract_created_mint(tx, "inner-create") == "payer"
