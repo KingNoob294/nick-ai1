@@ -73,3 +73,17 @@ The first three review roles are currently deterministic rule-based perspectives
 - [x] Display the implemented Hunter, Contrarian, and Challenger rule-based votes with their evidence.
 - [x] Keep missing values explicit and preserve alert-only behavior.
 - [ ] Validate the refreshed dashboard and Android APK through CI and device testing.
+
+
+
+## Live market engine — data integrity gate
+
+- [x] Remove the misleading baseline score when market-data coverage is zero.
+- [x] Mark partial-coverage scores as provisional.
+- [x] Make Hunter explicitly WAIT when no score can be generated.
+- [x] Document the current PumpPortal paid trade-stream requirement and keep it disabled.
+- [ ] Select and review a compliant market-metrics source that fits the zero-capital constraint.
+- [ ] Add fixture tests for price, liquidity, five-minute volume, and transaction-count ingestion.
+- [ ] Rebuild and device-test the Android APK against the deployed HTTPS backend.
+
+The live trade-metrics source is intentionally not activated until its terms, cost, rate limits, and data provenance are reviewed.
