@@ -89,6 +89,8 @@ def _dex_snapshot(mint: str) -> dict | None:
     volume = pair.get("volume") if isinstance(pair.get("volume"), dict) else {}
     txns = pair.get("txns") if isinstance(pair.get("txns"), dict) else {}
     return {
+        "name": pair["baseToken"].get("name"),
+        "symbol": pair["baseToken"].get("symbol"),
         "price_usd": _number(pair.get("priceUsd")),
         "market_cap_usd": _number(pair.get("marketCap")),
         "liquidity_usd": _number((pair.get("liquidity") or {}).get("usd")),
@@ -170,10 +172,30 @@ def enrich_market_event(event: MarketEvent) -> MarketEvent:
         for key, value in merged.items()
         if getattr(event, key) is None
     }
-    if not changes:
-        return event
+    # Metadata is sourced only from a pair matched by the exact mint address.
+    for key in ("name", "symbol"):
+        value = next((snapshot.get(key) for snapshot in snapshots if snapshot.get(key)), None)
+        if getattr(event, key) is None and isinstance(value, str) and value.strip():
+            changes[key] = value.strip()[:120 if key == "name" else 32]
+
+    final_values = {key: changes.get(key, getattr(event, key)) for key in metric_keys}
+    known_metrics = sum(value is not None for value in final_values.values())
+    if known_metrics == len(metric_keys):
+        data_status = "complete"
+        data_note = "All tracked market metrics are available."
+    elif known_metrics:
+        data_status = "partial"
+        data_note = "Some market metrics are available; missing fields remain unknown."
+    else:
+        data_status = "unavailable"
+        data_note = "No usable market metrics returned. No pool, indexing delay, and provider failure cannot yet be distinguished."
+
+    changes["market_data_status"] = data_status
+    changes["market_data_note"] = data_note
     provenance = "+".join(providers)
+    if not changes and event.market_data_status == data_status and event.market_data_note == data_note:
+        return event
     return event.model_copy(update={
-        "source": f"{event.source}+{provenance}" if provenance else event.source,
+        "source": f"{event.source}+{provenance}" if provenance and provenance not in event.source else event.source,
         **changes,
     })
