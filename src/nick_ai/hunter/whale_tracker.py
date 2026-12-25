@@ -165,8 +165,16 @@ class WhaleActivityStore:
                     "whale_buy_count": whale_buys,
                     "whale_sell_count": whale_sells,
                     "largest_trade_sol": max((e["quote_amount_sol"] for e in priced), default=None),
+                    "priced_trade_count": len(priced),
+                    "unpriced_trade_count": len(values) - len(priced),
                     "last_trade_at": self._updated.get(mint),
-                    "data_quality": "observed" if priced and all(e.get("quote_source") == "wrapped_sol_balance_delta" for e in priced) else "unavailable",
+                    "data_quality": (
+                        "unavailable" if not priced
+                        else "observed" if len(priced) == len(values)
+                        else "partial"
+                    ),
+                    "quote_unit": "SOL",
+                    "quote_source": "wrapped_sol_balance_delta" if priced else "unavailable",
                     "sources": sorted({e["program"] for e in values}),
                 })
             rows.sort(key=lambda item: item.get("last_trade_at") or "", reverse=True)
