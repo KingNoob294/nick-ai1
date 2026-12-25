@@ -113,7 +113,7 @@ async function loadHunterState(){
     const status = await statusResponse.json();
     const events = await eventsResponse.json();
     const analysis = await analysisResponse.json();
-    const assessmentById = new Map(analysis.items.map(item => [item.event.event_id, item.assessment]));
+    const analysisById = new Map(analysis.items.map(item => [item.event.event_id, item]));
     state.textContent = status.connection === "connected" ? "● متصل" : "● بازار قطع است";
     count.textContent = String(status.events_count);
     notice.textContent = status.connection === "connected"
@@ -134,9 +134,11 @@ async function loadHunterState(){
         details.append(title, meta);
         const tag = document.createElement("span");
         tag.className = "demo";
-        const assessment = assessmentById.get(event.event_id);
+        const analysisItem = analysisById.get(event.event_id);
+        const assessment = analysisItem && analysisItem.assessment;
+        const perspectives = analysisItem && analysisItem.perspectives;
         tag.textContent = assessment
-          ? "امتیاز " + assessment.score + "/100 · ریسک " + assessment.risk_level + " · اطمینان " + assessment.confidence
+          ? "امتیاز " + assessment.score + "/100 · ریسک " + assessment.risk_level + " · تصمیم محافظه‌کارانه " + perspectives.conservative_disposition
           : "در انتظار تحلیل";
         row.append(details, tag);
         list.append(row);
