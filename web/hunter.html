@@ -182,8 +182,13 @@ async function loadHunterState(){
    const meta=document.createElement("div");meta.className="token-meta";
    meta.textContent="خرید "+whale.buy_count+" · فروش "+whale.sell_count+" · ورود مشاهده‌شده "+(whale.buy_volume_sol==null?"نامشخص":whale.buy_volume_sol+" SOL")+" · خروج مشاهده‌شده "+(whale.sell_volume_sol==null?"نامشخص":whale.sell_volume_sol+" SOL");
    const pressure=document.createElement("div");pressure.className="score";
-   pressure.textContent="خالص "+(whale.net_flow_sol==null?"نامشخص":whale.net_flow_sol+" SOL")+" · خرید بزرگ "+whale.whale_buy_count+" · فروش بزرگ "+whale.whale_sell_count+" · کیفیت SOL "+whale.data_quality+" ("+(whale.priced_trade_count||0)+" قیمت‌گذاری‌شده)";
+   pressure.textContent="خالص کل "+(whale.net_flow_sol==null?"نامشخص":whale.net_flow_sol+" SOL")+" · خرید بزرگ "+whale.whale_buy_count+" · فروش بزرگ "+whale.whale_sell_count+" · کیفیت SOL "+whale.data_quality+" ("+(whale.priced_trade_count||0)+" قیمت‌گذاری‌شده)";
    card.append(name,meta,pressure);
+   const flow=whale.flow_5m||{},flow15=whale.flow_15m||{};
+   const windowInfo=document.createElement("div");windowInfo.className="token-meta";
+   const direction=flow.flow_direction==="inflow"?"ورود سرمایه":flow.flow_direction==="outflow"?"خروج سرمایه":flow.flow_direction==="balanced"?"متعادل":"نامشخص";
+   windowInfo.textContent="۵ دقیقه: "+direction+" · خالص "+(flow.net_flow_sol==null?"نامشخص":flow.net_flow_sol+" SOL")+" · فشار خرید "+(flow.buy_pressure_pct==null?"نامشخص":flow.buy_pressure_pct+"٪")+" · ۱۵ دقیقه خالص "+(flow15.net_flow_sol==null?"نامشخص":flow15.net_flow_sol+" SOL");
+   card.append(windowInfo);
    const usd=document.createElement("div");usd.className="token-meta";
    const market=whale.market_metrics_usd;
    usd.textContent=market
