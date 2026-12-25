@@ -37,7 +37,7 @@ No USD conversion is inferred from SOL-denominated fields. No wallet, order, tra
 New PumpPortal token announcements are enriched server-side, in this order:
 
 1. DEX Screener Solana token-pairs endpoint, matched by the exact base-token mint address.
-2. GeckoTerminal Solana token-pools endpoint when DEX Screener has no matching pool or lookup fails.
+2. GeckoTerminal Solana token-pools endpoint when DEX Screener has no matching pool, lookup fails, or returns any missing metric. DEX Screener values take priority; GeckoTerminal fills only gaps.
 
 Only explicit provider fields are mapped: USD price, reported market capitalization, USD liquidity, five-minute USD volume, and five-minute buy-plus-sell transaction count. FDV is never substituted for market capitalization; 24-hour volume is never substituted for five-minute volume. The selected pool is the highest-liquidity matching base-token pool. Provider provenance is appended to the event source.
 
