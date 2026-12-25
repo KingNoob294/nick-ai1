@@ -83,7 +83,9 @@ def parse_trade_observation(
                 key = (owner, mint)
                 balances[key] = balances.get(key, 0) + direction * amount
 
-    signer = next(iter(signers))
+    signer = next((item.get("pubkey") for item in raw_keys
+                    if isinstance(item, dict) and item.get("signer") is True),
+                   raw_keys[0] if isinstance(raw_keys[0], str) else raw_keys[0].get("pubkey"))
     token_changes = [(mint, delta) for (owner, mint), delta in balances.items()
                      if owner == signer and mint != WSOL_MINT and delta != 0]
     if not token_changes:
@@ -110,7 +112,7 @@ def parse_trade_observation(
 
     side = "buy" if token_delta > 0 else "sell"
     threshold = max(0.0, float(whale_threshold_sol))
-    is_whale = quote_sol is not None and quote_sol >= threshold
+    is_whale = quote_source == "wrapped_sol_balance_delta" and quote_sol is not None and quote_sol >= threshold
     return {
         "event_id": signature,
         "token_address": mint,
@@ -187,7 +189,7 @@ def fetch_transaction(signature: str, *, http_url: str | None = None, timeout: f
     url = http_url or os.getenv("SOLANA_RPC_HTTP_URL", DEFAULT_HTTP_URL)
     body = json.dumps({
         "jsonrpc": "2.0", "id": signature, "method": "getTransaction",
-        "params": [signature, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}],
+        "params": [signature, {"encoding": "jsonParsed", "commitment": "confirmed", "maxSupportedTransactionVersion": 1}],
     }).encode("utf-8")
     request = Request(url, data=body, headers={"Content-Type": "application/json", "Accept": "application/json"})
     with urlopen(request, timeout=timeout) as response:
