@@ -68,7 +68,7 @@ def create_app(
     app.state.hunter_stop_event = asyncio.Event()
     app.state.hunter_task = None
     app.state.hunter_refresh_task = None
-    app.state.hunter_stream_enabled = os.getenv("HUNTER_PUMPPORTAL_ENABLED", "").lower() == "true"
+    app.state.hunter_stream_enabled = os.getenv("HUNTER_SOLANA_ENABLED", "").lower() == "true"
 
     def update_hunter_status(connection: str, last_event_at: datetime | None) -> None:
         app.state.hunter_connection = connection
@@ -79,15 +79,15 @@ def create_app(
     async def start_hunter_stream() -> None:
         if not app.state.hunter_stream_enabled:
             return
-        from .hunter.pumpportal_stream import run_new_token_stream
+        from .hunter.solana_pumpfun import run_pumpfun_solana_stream
         app.state.hunter_stop_event.clear()
         app.state.hunter_task = asyncio.create_task(
-            run_new_token_stream(
+            run_pumpfun_solana_stream(
                 app.state.hunter_events,
                 app.state.hunter_stop_event,
                 update_hunter_status,
             ),
-            name="hunter-pumpportal-readonly",
+            name="hunter-pumpfun-solana-readonly",
         )
         from .hunter.market_refresh import run_market_refresh_loop
         app.state.hunter_refresh_task = asyncio.create_task(
@@ -149,7 +149,7 @@ def create_app(
         return {
             "mode": "alert_only",
             "connection": app.state.hunter_connection if enabled else "disconnected",
-            "provider": "pumpportal_unofficial" if enabled else None,
+            "provider": "pumpfun_solana_rpc" if enabled else None,
             "events_count": app.state.hunter_events.count(),
             "last_event_at": app.state.hunter_last_event_at if enabled else None,
             "trading_enabled": False,
