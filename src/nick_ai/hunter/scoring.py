@@ -85,6 +85,14 @@ def assess_token(event: MarketEvent) -> dict:
             risks.append("Reported market capitalization exceeds $1 million.")
 
     coverage = round(known / total * 100)
+    # Detect implausible turnover relative to the reported pool liquidity.
+    # This is a data-consistency warning, not proof of manipulation.
+    consistency_flags: list[str] = []
+    if event.liquidity_usd is not None and event.volume_5m_usd is not None:
+        if event.liquidity_usd == 0 and event.volume_5m_usd > 0:
+            consistency_flags.append("Positive five-minute volume is reported against zero liquidity.")
+        elif event.liquidity_usd > 0 and event.volume_5m_usd > event.liquidity_usd * 20:
+            consistency_flags.append("Five-minute USD volume exceeds 20x reported USD liquidity; verify pool and source consistency.")
     # Missing observations are uncertainty, not proof of elevated market risk.
     measured_high_risk = event.liquidity_usd is not None and event.liquidity_usd < 1_000
     measured_medium_risk = (
@@ -104,7 +112,19 @@ def assess_token(event: MarketEvent) -> dict:
     else:
         risk = "low"
 
-    confidence = "low" if coverage < 50 else "medium" if coverage < 100 else "high"
+    # Confidence describes evidence reliability, never expected return.
+    # Complete fields can still be internally inconsistent.
+    confidence = (
+        "low" if consistency_flags or coverage < 50
+        else "medium" if coverage < 100
+        else "high"
+    )
+    data_quality_status = "inconsistent" if consistency_flags else "consistent" if known else "unknown"
+    confidence_basis = (
+        "Market metrics contain a consistency warning."
+        if consistency_flags
+        else "Based on availability of required market fields; not a probability of profit."
+    )
     score_status = "insufficient_data" if known == 0 else "provisional" if known < total else "complete"
     reported_score = None if known == 0 else max(0, min(100, score))
     assessment = TokenAssessment(
@@ -113,6 +133,9 @@ def assess_token(event: MarketEvent) -> dict:
         risk_level=risk,
         confidence=confidence,
         data_coverage=coverage,
+        data_quality_status=data_quality_status,
+        consistency_flags=tuple(consistency_flags),
+        confidence_basis=confidence_basis,
         positive_factors=tuple(positive),
         risk_flags=tuple(risks),
         missing_fields=tuple(missing),
