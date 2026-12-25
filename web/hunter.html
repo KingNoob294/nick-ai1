@@ -112,6 +112,26 @@ footer{text-align:center;padding:22px;color:#657b98;font-size:10px}
 })();
 function apiUrl(path){const base=localStorage.getItem("hunterApiBase")||"";return base+path;}
 let scanTimer=null,scanIndex=0,scanItems=[];
+let whaleSnapshotByToken=new Map(),lastWhaleAlertAtByToken=new Map(),pendingWhaleAlert=null;
+function detectFreshWhaleAlert(rows){
+ let candidate=null,candidateDelta=0;
+ const now=Date.now();
+ for(const whale of rows||[]){
+  const token=String(whale.token_address||"");
+  if(!token)continue;
+  const buy=Number(whale.whale_buy_count)||0,sell=Number(whale.whale_sell_count)||0;
+  const previous=whaleSnapshotByToken.get(token);
+  whaleSnapshotByToken.set(token,{buy,sell});
+  if(!previous)continue;
+  const buyDelta=Math.max(0,buy-previous.buy),sellDelta=Math.max(0,sell-previous.sell),delta=buyDelta+sellDelta;
+  const lastAlert=lastWhaleAlertAtByToken.get(token)||0;
+  if(delta>0&&now-lastAlert>=60000&&delta>candidateDelta){
+   candidate={...whale,new_whale_buys:buyDelta,new_whale_sells:sellDelta};
+   candidateDelta=delta;
+  }
+ }
+ if(candidate){lastWhaleAlertAtByToken.set(String(candidate.token_address),now);pendingWhaleAlert=candidate;}
+}
 function setRobotMode(mode,label){
  const robot=document.getElementById("hunter-robot"),state=document.getElementById("scan-state");
  robot.classList.toggle("walking",mode==="scanning");
@@ -125,7 +145,8 @@ function startRealScan(items,whaleRows){
  const tick=()=>{
   document.querySelectorAll(".token").forEach(el=>el.classList.remove("scanning"));nodes.forEach(el=>el.classList.remove("active"));
   const item=items[scanIndex%items.length],id=String(item.event.event_id);
-  const whaleAlert=(scanIndex%3===2)&&(whaleRows||[]).find(w=>(Number(w.whale_buy_count)||0)+(Number(w.whale_sell_count)||0)>0);
+  const whaleAlert=pendingWhaleAlert;
+  pendingWhaleAlert=null;
   const tokenAddress=whaleAlert?whaleAlert.token_address:item.event.token_address;
   const card=tokenAddress?document.querySelector('[data-token-address="'+CSS.escape(String(tokenAddress))+'"]'):document.querySelector('[data-event-id="'+CSS.escape(id)+'"]');
   if(card){card.classList.add("scanning");card.scrollIntoView({block:"nearest",behavior:"smooth"});}
@@ -133,7 +154,7 @@ function startRealScan(items,whaleRows){
   const name=whaleAlert?whaleAlert.token_address:(item.event.name||item.event.symbol||"توکن ناشناس");
   if(whaleAlert){
    setRobotMode("whale-alert","نهنگ شناسایی شد");
-   document.getElementById("bot-caption").innerHTML="<b>نیک شکار کرد:</b> فعالیت نهنگ در "+escapeHtml(name);
+   document.getElementById("bot-caption").innerHTML="<b>نیک شکار کرد:</b> فعالیت تازه نهنگ در "+escapeHtml(name)+" · خرید جدید "+whaleAlert.new_whale_buys+" · فروش جدید "+whaleAlert.new_whale_sells;
   }else{
    setRobotMode("scanning","در حال اسکن");
    document.getElementById("bot-caption").innerHTML="<b>نیک در حال بررسی:</b> "+escapeHtml(name);
@@ -204,7 +225,7 @@ async function loadHunterState(){
   const whaleList=document.getElementById("whale-list");whaleList.replaceChildren();
   if(!(whales.items||[]).length){const empty=document.createElement("div");empty.className="panel empty";empty.textContent="هنوز تراکنش قابل‌تحلیل نهنگ ثبت نشده است.";whaleList.append(empty);}
   else for(const whale of whales.items){
-   const card=document.createElement("article");card.className="panel token";
+   const card=document.createElement("article");card.className="panel token";card.dataset.tokenAddress=whale.token_address||"";
    const name=document.createElement("div");name.className="token-name";name.textContent=whale.token_address;
    const meta=document.createElement("div");meta.className="token-meta";
    meta.textContent="خرید "+whale.buy_count+" · فروش "+whale.sell_count+" · ورود مشاهده‌شده "+(whale.buy_volume_sol==null?"نامشخص":whale.buy_volume_sol+" SOL")+" · خروج مشاهده‌شده "+(whale.sell_volume_sol==null?"نامشخص":whale.sell_volume_sol+" SOL");
@@ -223,6 +244,7 @@ async function loadHunterState(){
     : "معیارهای بازار به دلار (USD): هنوز برای این توکن موجود نیست.";
    card.append(usd);whaleList.append(card);
   }
+  detectFreshWhaleAlert(whales.items||[]);
   startRealScan(items,whales.items||[]);
  }catch(_){
   state.textContent="● API در دسترس نیست";notice.textContent="ارتباط با API برقرار نشد؛ وضعیت بازار قابل تأیید نیست.";
