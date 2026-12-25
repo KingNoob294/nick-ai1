@@ -14,6 +14,7 @@ from .agent import Agent
 from .config import Settings, load_settings
 from .memory import MemoryStore
 from .hunter.store import MarketEventStore
+from .hunter.whale_tracker import WhaleActivityStore
 from .hunter.scoring import assess_token
 from .hunter.roles import review_perspectives
 from .providers.registry import build_default_registry
@@ -63,11 +64,14 @@ def create_app(
     app.state.memory = store
     app.state.provider = selected_provider
     app.state.hunter_events = MarketEventStore()
+    app.state.hunter_whales = WhaleActivityStore()
+    app.state.hunter_whale_status = {"pumpfun": "disconnected", "pumpswap": "disconnected"}
     app.state.hunter_connection = "disconnected"
     app.state.hunter_last_event_at = None
     app.state.hunter_stop_event = asyncio.Event()
     app.state.hunter_task = None
     app.state.hunter_refresh_task = None
+    app.state.hunter_whale_task = None
     app.state.hunter_stream_enabled = os.getenv("HUNTER_SOLANA_ENABLED", "").lower() == "true"
 
     def update_hunter_status(connection: str, last_event_at: datetime | None) -> None:
@@ -75,11 +79,16 @@ def create_app(
         if last_event_at is not None:
             app.state.hunter_last_event_at = last_event_at.isoformat()
 
+    def update_whale_status(program: str, connection: str) -> None:
+        if program in app.state.hunter_whale_status:
+            app.state.hunter_whale_status[program] = connection
+
     @app.on_event("startup")
     async def start_hunter_stream() -> None:
         if not app.state.hunter_stream_enabled:
             return
         from .hunter.solana_pumpfun import run_pumpfun_solana_stream
+        from .hunter.whale_tracker import run_whale_tracker
         app.state.hunter_stop_event.clear()
         app.state.hunter_task = asyncio.create_task(
             run_pumpfun_solana_stream(
@@ -94,11 +103,15 @@ def create_app(
             run_market_refresh_loop(app.state.hunter_events, app.state.hunter_stop_event),
             name="hunter-market-data-refresh",
         )
+        app.state.hunter_whale_task = asyncio.create_task(
+            run_whale_tracker(app.state.hunter_whales, app.state.hunter_stop_event, update_whale_status),
+            name="hunter-whale-tracker-readonly",
+        )
 
     @app.on_event("shutdown")
     async def stop_hunter_stream() -> None:
         app.state.hunter_stop_event.set()
-        tasks = [task for task in (app.state.hunter_task, app.state.hunter_refresh_task) if task is not None]
+        tasks = [task for task in (app.state.hunter_task, app.state.hunter_refresh_task, app.state.hunter_whale_task) if task is not None]
         if tasks:
             try:
                 await asyncio.wait_for(asyncio.gather(*tasks), timeout=5)
@@ -152,6 +165,25 @@ def create_app(
             "provider": "pumpfun_solana_rpc" if enabled else None,
             "events_count": app.state.hunter_events.count(),
             "last_event_at": app.state.hunter_last_event_at if enabled else None,
+            "trading_enabled": False,
+            "whale_tracker": {
+                "enabled": enabled,
+                "programs": dict(app.state.hunter_whale_status),
+                "observations_count": app.state.hunter_whales.count(),
+                "threshold_sol": float(os.getenv("HUNTER_WHALE_THRESHOLD_SOL", "5")),
+                "privacy": "token-level aggregates only; wallet identifiers are not retained",
+            },
+        }
+
+    @app.get("/api/hunter/whales")
+    def hunter_whales(limit: int = 50):
+        """Return token-level Pump.fun/PumpSwap whale activity aggregates."""
+        if not 1 <= limit <= 500:
+            raise HTTPException(status_code=400, detail="limit must be between 1 and 500")
+        return {
+            "items": app.state.hunter_whales.latest(limit),
+            "count": len(app.state.hunter_whales.latest(limit)),
+            "mode": "read_only_token_aggregates",
             "trading_enabled": False,
         }
 
