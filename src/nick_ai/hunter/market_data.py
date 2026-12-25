@@ -65,10 +65,11 @@ def _dex_snapshot(mint: str) -> dict | None:
     ]
     if not pairs:
         return None
-    pairs.sort(
-        key=lambda pair: _number((pair.get("liquidity") or {}).get("usd")) or 0,
-        reverse=True,
-    )
+    def liquidity_of(pair: dict) -> float:
+        liquidity = pair.get("liquidity")
+        return (_number(liquidity.get("usd")) or 0) if isinstance(liquidity, dict) else 0
+
+    pairs.sort(key=liquidity_of, reverse=True)
     pair = pairs[0]
     volume = pair.get("volume") if isinstance(pair.get("volume"), dict) else {}
     txns = pair.get("txns") if isinstance(pair.get("txns"), dict) else {}
@@ -84,7 +85,7 @@ def _dex_snapshot(mint: str) -> dict | None:
 
 def _gecko_snapshot(mint: str) -> dict | None:
     url = f"{GECKO_BASE}/networks/solana/tokens/{quote(mint, safe='')}/pools"
-    payload = _get_json(url, accept="application/json;version=20230302")
+    payload = _get_json(url, accept="application/json;version=20230203")
     pools = payload.get("data") if isinstance(payload, dict) else None
     if not isinstance(pools, list) or not pools:
         return None
