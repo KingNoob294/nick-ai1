@@ -56,3 +56,13 @@ def test_zero_coverage_does_not_emit_a_baseline_score():
     assert result["data_coverage"] == 0
     assert len(result["missing_fields"]) == 4
     assert result["confidence"] == "low"
+
+
+
+def test_volume_liquidity_anomaly_lowers_evidence_confidence_not_data_coverage():
+    result = assess_token(make_event(liquidity_usd=2.3953, volume_5m_usd=191.95))
+    assert result["data_coverage"] == 100
+    assert result["data_quality_status"] == "inconsistent"
+    assert result["confidence"] == "low"
+    assert result["consistency_flags"]
+    assert "not a probability of profit" in result["confidence_basis"]
