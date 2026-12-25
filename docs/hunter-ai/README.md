@@ -37,3 +37,12 @@ See [ROADMAP.md](ROADMAP.md).
 6. Add tests and only then connect a live public stream.
 
 No live trading functionality is in scope.
+
+
+## Android APK build
+
+The repository includes a Capacitor Android wrapper. GitHub Actions builds a debug APK and publishes it as the `hunter-ai-debug-apk` artifact. The APK is a test build, not a Play Store release or signed production package.
+
+To connect the Android app to a deployed Nick AI backend, open the dashboard's server settings and enter its HTTPS base URL (for example, `https://your-host.example`). The API URL is stored locally on the device; no API credential is embedded in the Android bundle. The backend must expose the HUNTER endpoints and permit the app origin through its CORS policy. Use HTTPS only.
+
+The app does not contain a bundled backend server. A reachable backend deployment is required for live API data. No wallet, trading, transaction signing, or transfer capability is included.
