@@ -125,13 +125,12 @@ def enrich_market_event(event: MarketEvent) -> MarketEvent:
             LOGGER.info("GeckoTerminal lookup failed; preserving unknown metrics", exc_info=True)
     if not snapshot:
         return event
-    changes = {key: value for key, value in snapshot.items() if key != "source" and value is not None}
-    # Preserve any existing known values; do not overwrite better upstream data with nulls.
-    for key, value in changes.items():
-        if getattr(event, key) is None:
-            changes[key] = value
-        else:
-            changes.pop(key)
+    # Preserve existing known values; only fill fields that are currently unknown.
+    changes = {
+        key: value
+        for key, value in snapshot.items()
+        if key != "source" and value is not None and getattr(event, key) is None
+    }
     if not changes:
         return event
     return event.model_copy(update={"source": f"{event.source}+{snapshot['source']}", **changes})
