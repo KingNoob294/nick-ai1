@@ -21,7 +21,24 @@ main{padding:16px}.nav{display:flex;gap:8px;overflow:auto;padding:2px 0 15px}.na
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:17px}.stat{padding:13px}.stat strong{font-size:23px;display:block;margin-bottom:5px;color:#eaf8ff}.stat span{font-size:10px;color:var(--muted)}
 .section-title{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:19px 2px 10px}.section-title small{font-size:10px;color:var(--muted);font-weight:normal}
 .notice{padding:11px 13px;border-radius:13px;background:#282315;border:1px solid #6c552d;color:#f2d89d;font-size:11px;line-height:1.9;margin-bottom:15px}
-.tokens{display:grid;gap:9px}.token{padding:13px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;transition:border-color .25s,transform .25s}.token.scanning{border-color:#4cdcf5;box-shadow:0 0 22px #36cfff22;transform:translateY(-2px)}.token-name{font-size:13px;font-weight:bold}.token-meta{font-size:10px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere;line-height:1.8}.score{font-size:10px;color:#b5eaff;border:1px solid #345b76;background:#10263b;border-radius:9px;padding:7px 9px;max-width:150px;text-align:center;line-height:1.7}.empty{text-align:center;padding:22px;color:var(--muted);font-size:11px;line-height:2}.empty .magnify{font-size:28px;color:#6b9dbb}
+.tokens{display:grid;gap:9px}.token{padding:13px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;transition:border-color .25s,transform .25s}.token.scanning{border-color:#4cdcf5;box-shadow:0 0 22px #36cfff22;transform:translateY(-2px)}
+.token-actions{grid-column:1/-1;display:flex;justify-content:flex-start}
+.detail-toggle{background:#152c43;color:#aeeaff;border:1px solid #345b76;border-radius:9px;padding:8px 11px;font:inherit;font-size:10px}
+.token-detail{grid-column:1/-1;border-top:1px solid #293d59;padding-top:11px;display:grid;gap:10px}
+.token-detail[hidden]{display:none}
+.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.detail-metric{background:#0b1525;border:1px solid #263b55;border-radius:10px;padding:9px}
+.detail-metric small{display:block;color:#8da5bf;font-size:9px;margin-bottom:5px}
+.detail-metric b{font-size:11px;color:#e3f7ff;overflow-wrap:anywhere}
+.detail-heading{font-size:11px;color:#a8dff2;margin:2px 0}
+.detail-list{margin:0;padding:0 17px 0 0;color:#b8c9dd;font-size:10px;line-height:2}
+.detail-list li{margin:2px 0}
+.role-opinions{display:grid;gap:7px}
+.role-opinion{border:1px solid #293d59;border-radius:10px;padding:9px;background:#0d192a}
+.role-opinion b{font-size:10px;color:#d9edff}
+.role-opinion span{float:left;font-size:9px;color:#7fe4ff}
+.role-opinion p{font-size:10px;color:#aebfd2;line-height:1.8;margin:6px 0 0}
+.token-name{font-size:13px;font-weight:bold}.token-meta{font-size:10px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere;line-height:1.8}.score{font-size:10px;color:#b5eaff;border:1px solid #345b76;background:#10263b;border-radius:9px;padding:7px 9px;max-width:150px;text-align:center;line-height:1.7}.empty{text-align:center;padding:22px;color:var(--muted);font-size:11px;line-height:2}.empty .magnify{font-size:28px;color:#6b9dbb}
 .api{padding:13px;margin:14px 0}.api b{font-size:12px}.api p{font-size:10px;color:var(--muted);line-height:1.8}.api-row{display:flex;gap:8px;flex-wrap:wrap}.api input{flex:1;min-width:170px;background:#080f1d;color:white;border:1px solid #40536d;border-radius:9px;padding:10px;font-size:11px}.api button{background:linear-gradient(135deg,#17617a,#41356f);color:white;border:1px solid #4b7899;border-radius:9px;padding:9px 14px}
 .roles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.role{padding:11px;display:flex;gap:9px;align-items:center}.role i{font-style:normal;width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#1a3551;color:#81dfff;font-size:11px;flex:none}.role b{font-size:10px;display:block}.role small{display:block;color:var(--muted);font-size:9px;margin-top:4px;line-height:1.6}
 footer{text-align:center;padding:22px;color:#657b98;font-size:10px}
@@ -120,7 +137,38 @@ async function loadHunterState(){
    meta.className="token-meta";meta.textContent=event.symbol?("$"+event.symbol+" · "):"";meta.textContent+=event.source+" · "+event.event_type+" · "+event.observed_at;
    info.append(name,meta);const score=document.createElement("div");score.className="score";
    score.textContent=assessment?("امتیاز "+assessment.score+"/100 · ریسک "+assessment.risk_level+" · "+perspectives.conservative_disposition):"در انتظار تحلیل";
-   card.append(info,score);list.append(card);
+   card.append(info,score);
+   const actions=document.createElement("div");actions.className="token-actions";
+   const toggle=document.createElement("button");toggle.type="button";toggle.className="detail-toggle";toggle.textContent="مشاهده جزئیات تحلیل";
+   const detail=document.createElement("section");detail.className="token-detail";detail.hidden=true;
+   toggle.setAttribute("aria-expanded","false");
+   toggle.addEventListener("click",()=>{const opening=detail.hidden;detail.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));toggle.textContent=opening?"بستن جزئیات":"مشاهده جزئیات تحلیل";});
+   actions.append(toggle);card.append(actions,detail);
+   if(assessment&&perspectives){
+    const metricGrid=document.createElement("div");metricGrid.className="detail-grid";
+    const metrics=[
+     ["نشانی توکن",event.token_address],
+     ["قیمت ثبت‌شده",event.price_usd==null?"ناموجود":"$"+event.price_usd],
+     ["ارزش بازار",event.market_cap_usd==null?"ناموجود":"$"+event.market_cap_usd],
+     ["نقدینگی",event.liquidity_usd==null?"ناموجود":"$"+event.liquidity_usd],
+     ["حجم ۵ دقیقه",event.volume_5m_usd==null?"ناموجود":"$"+event.volume_5m_usd],
+     ["تعداد تراکنش ۵ دقیقه",event.tx_count_5m==null?"ناموجود":String(event.tx_count_5m)],
+     ["پوشش داده",assessment.data_coverage+"٪ · اطمینان "+assessment.confidence],
+     ["توافق نقش‌ها",perspectives.agreement==="unanimous"?"اتفاق نظر":"اختلاف نظر"]
+    ];
+    for(const [label,value] of metrics){const box=document.createElement("div");box.className="detail-metric";const small=document.createElement("small"),strong=document.createElement("b");small.textContent=label;strong.textContent=String(value);box.append(small,strong);metricGrid.append(box);}
+    detail.append(metricGrid);
+    const addList=(heading,values,empty)=>{const wrap=document.createElement("div"),title=document.createElement("h4"),ul=document.createElement("ul");title.className="detail-heading";title.textContent=heading;ul.className="detail-list";const entries=values&&values.length?values:[empty];for(const value of entries){const li=document.createElement("li");li.textContent=value;ul.append(li);}wrap.append(title,ul);detail.append(wrap);};
+    addList("عوامل مثبت",assessment.positive_factors,"عامل مثبت قابل تأیید ثبت نشده است.");
+    addList("پرچم‌های ریسک",assessment.risk_flags,"پرچم ریسک اضافه‌ای ثبت نشده؛ این به معنی بی‌خطر بودن نیست.");
+    addList("داده‌های ناقص",assessment.missing_fields,"فیلد ضروریِ ناقصی در مدل فعلی وجود ندارد.");
+    const roleWrap=document.createElement("div"),roleTitle=document.createElement("h4"),roleGrid=document.createElement("div");roleTitle.className="detail-heading";roleTitle.textContent="دیدگاه‌های مستقل نقش‌های تحلیلی";roleGrid.className="role-opinions";
+    const roleNames={hunter:"شکارچی",contrarian:"تحلیلگر مخالف",challenger:"چالشگر"};
+    for(const key of Object.keys(roleNames)){const opinion=perspectives.pre_discussion_votes[key];const box=document.createElement("div"),head=document.createElement("b"),vote=document.createElement("span"),reason=document.createElement("p");box.className="role-opinion";head.textContent=roleNames[key];vote.textContent=opinion.vote;reason.textContent=opinion.evidence.join(" ");box.append(head,vote,reason);roleGrid.append(box);}
+    roleWrap.append(roleTitle,roleGrid);detail.append(roleWrap);
+    const note=document.createElement("p");note.className="token-meta";note.textContent=assessment.disclaimer+" "+perspectives.note;detail.append(note);
+   }else{const pending=document.createElement("p");pending.className="token-meta";pending.textContent="جزئیات تحلیل هنوز از API دریافت نشده است.";detail.append(pending);}
+   list.append(card);
   }
   startRealScan(items);
  }catch(_){
