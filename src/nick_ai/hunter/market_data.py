@@ -129,25 +129,51 @@ def _gecko_snapshot(mint: str) -> dict | None:
 
 
 def enrich_market_event(event: MarketEvent) -> MarketEvent:
-    """Return a new event enriched from free public APIs; fail closed on errors."""
-    snapshot = None
+    """Merge explicit USD metrics from both providers, preferring DEX Screener.
+
+    GeckoTerminal is queried when DEX Screener has no pool OR leaves any
+    metric missing. This avoids treating a partial DEX response as complete.
+    """
+    snapshots: list[dict] = []
     try:
-        snapshot = _dex_snapshot(event.token_address)
+        dex = _dex_snapshot(event.token_address)
+        if dex:
+            snapshots.append(dex)
     except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
         LOGGER.info("DEX Screener lookup failed; trying GeckoTerminal", exc_info=True)
-    if snapshot is None:
+
+    # Query the fallback whenever DEX has no snapshot or any explicit metric
+    # remains unavailable. Never synthesize missing values.
+    metric_keys = ("price_usd", "market_cap_usd", "liquidity_usd", "volume_5m_usd", "tx_count_5m")
+    if not snapshots or any(snapshots[0].get(key) is None for key in metric_keys):
         try:
-            snapshot = _gecko_snapshot(event.token_address)
+            gecko = _gecko_snapshot(event.token_address)
+            if gecko:
+                snapshots.append(gecko)
         except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
             LOGGER.info("GeckoTerminal lookup failed; preserving unknown metrics", exc_info=True)
-    if not snapshot:
-        return event
-    # Preserve existing known values; only fill fields that are currently unknown.
+
+    # Prefer DEX values; fill only gaps from GeckoTerminal. Existing event
+    # values always win, and provider provenance records successful sources.
+    merged: dict[str, object] = {}
+    providers: list[str] = []
+    for snapshot in snapshots:
+        provider = str(snapshot.get("source", ""))
+        if provider and provider not in providers:
+            providers.append(provider)
+        for key in metric_keys:
+            if merged.get(key) is None and snapshot.get(key) is not None:
+                merged[key] = snapshot[key]
+
     changes = {
         key: value
-        for key, value in snapshot.items()
-        if key != "source" and value is not None and getattr(event, key) is None
+        for key, value in merged.items()
+        if getattr(event, key) is None
     }
     if not changes:
         return event
-    return event.model_copy(update={"source": f"{event.source}+{snapshot['source']}", **changes})
+    provenance = "+".join(providers)
+    return event.model_copy(update={
+        "source": f"{event.source}+{provenance}" if provenance else event.source,
+        **changes,
+    })
