@@ -65,8 +65,8 @@ async def refresh_incomplete_events_once(
             LOGGER.warning("Scheduled market-data refresh failed", exc_info=True)
 
         state.attempts += 1
-        # First retry waits 60s, then 2, 4, 8 and 15 minutes.
-        delay = min(60 * (2 ** (state.attempts - 1)), 900)
+        # Retry waits 60s, then 2, 4 and 8 minutes; five attempts total.
+        delay = min(60 * (2 ** (state.attempts - 1)), 480)
         state.next_retry_at = current_time + delay
 
     # Keep retry metadata bounded to the events still present in the store.
