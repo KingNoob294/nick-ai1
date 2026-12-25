@@ -20,14 +20,15 @@ def transaction_fixture(token_delta=200, wsol_delta=-6_000_000_000):
     }}
 
 
-def test_parser_extracts_buy_and_marks_whale_without_storing_wallet():
+def test_parser_extracts_buy_and_identifies_public_trader_address():
     event = parse_trade_observation(transaction_fixture(), "sig-buy", PUMP_PROGRAM_ID, whale_threshold_sol=5)
     assert event["token_address"] == "mint-token"
     assert event["side"] == "buy"
     assert event["quote_amount_sol"] == 6
     assert event["is_whale"] is True
     assert event["program"] == "pumpfun"
-    assert "wallet" not in str(event).lower()
+    assert event["trader_address"] == "wallet-public-key"
+    assert event["trader_identification_confidence"] == "high"
 
 
 def test_parser_extracts_sell_from_negative_token_delta():
@@ -58,7 +59,7 @@ def test_whale_store_aggregates_by_token_only():
     assert row["unpriced_trade_count"] == 0
     assert row["data_quality"] == "observed"
     assert row["quote_unit"] == "SOL"
-    assert "wallet-public-key" not in str(row)
+    assert row["whale_trades"][0]["wallet_address"] == "wallet-public-key"
 
 
 def test_native_sol_balance_change_is_not_misreported_as_trade_volume():
@@ -127,3 +128,32 @@ def test_whale_flow_window_keeps_unpriced_volume_unknown():
     assert flow["buy_volume_sol"] is None
     assert flow["net_flow_sol"] is None
     assert flow["flow_direction"] == "unknown"
+
+
+
+def test_fee_payer_is_not_mistaken_for_the_trader():
+    tx = transaction_fixture()
+    tx["result"]["transaction"]["message"]["accountKeys"].insert(
+        0, {"pubkey": "fee-payer-address", "signer": True}
+    )
+    event = parse_trade_observation(tx, "sig-fee-payer", PUMP_PROGRAM_ID, whale_threshold_sol=5)
+    assert event["trader_address"] == "wallet-public-key"
+    assert event["trader_address"] != "fee-payer-address"
+
+
+def test_ambiguous_multiple_signer_token_changes_are_not_attributed():
+    tx = transaction_fixture()
+    other = "second-trader"
+    tx["result"]["transaction"]["message"]["accountKeys"].append(
+        {"pubkey": other, "signer": True}
+    )
+    tx["result"]["meta"]["preTokenBalances"].append({
+        "owner": other, "mint": "another-mint",
+        "uiTokenAmount": {"amount": "10"},
+    })
+    tx["result"]["meta"]["postTokenBalances"].append({
+        "owner": other, "mint": "another-mint",
+        "uiTokenAmount": {"amount": "20"},
+    })
+    event = parse_trade_observation(tx, "sig-ambiguous", PUMP_PROGRAM_ID)
+    assert event is None
