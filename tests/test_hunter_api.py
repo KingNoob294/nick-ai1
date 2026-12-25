@@ -106,3 +106,25 @@ def test_whale_api_returns_empty_read_only_token_aggregates(tmp_path):
         "items": [], "count": 0, "mode": "read_only_token_aggregates",
         "trading_enabled": False,
     }
+
+
+
+def test_whale_api_attaches_separate_usd_market_metrics(tmp_path):
+    app = create_app(make_settings(tmp_path / "hunter-whales-usd.db"))
+    app.state.hunter_events.add(MarketEvent(
+        event_id="usd-snapshot", token_address="mint-whale", source="dexscreener",
+        observed_at=datetime.now(timezone.utc), event_type="snapshot",
+        liquidity_usd=2500, volume_5m_usd=12000, market_cap_usd=50000,
+        market_data_status="complete",
+    ))
+    app.state.hunter_whales.add({
+        "token_address": "mint-whale", "side": "buy", "quote_amount_sol": 6.0,
+        "quote_source": "wrapped_sol_balance_delta", "is_whale": True,
+        "program": "pumpfun", "observed_at": datetime.now(timezone.utc).isoformat(),
+    })
+    response = TestClient(app).get("/api/hunter/whales")
+    assert response.status_code == 200
+    row = response.json()["items"][0]
+    assert row["market_metrics_usd"]["volume_5m_usd"] == 12000
+    assert row["market_metrics_usd"]["liquidity_usd"] == 2500
+    assert row["quote_unit"] == "SOL" if "quote_unit" in row else True
