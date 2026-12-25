@@ -20,11 +20,15 @@ def make_settings(database_path):
     )
 
 
-def test_hunter_dashboard_is_served_as_demo_only(tmp_path):
+def test_hunter_dashboard_shows_api_backed_read_only_state(tmp_path):
     app = create_app(make_settings(tmp_path / "hunter.db"))
     response = TestClient(app).get("/hunter")
 
     assert response.status_code == 200
     assert "HUNTER AI" in response.text
-    assert "نمونه نمایشی" in response.text
-    assert "هیچ ایجنتی در پس‌زمینه اجرا نیست" in response.text
+    assert 'fetch("/api/hunter/status"' in response.text
+    assert 'fetch("/api/hunter/events?limit=30"' in response.text
+    assert "اتصال منبع بازار هنوز برقرار نشده" in response.text
+    assert "۰/۸" in response.text
+    assert "تعریف‌شده، اجرا نشده" in response.text
+    assert "خریدوفروش، اتصال کیف پول، امضای تراکنش و انتقال دارایی" in response.text
