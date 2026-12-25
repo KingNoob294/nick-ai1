@@ -1,0 +1,136 @@
+"""Free, read-only Solana market-data enrichment for HUNTER AI.
+
+DEX Screener is queried first. GeckoTerminal is a low-frequency fallback.
+Only explicitly documented USD fields are mapped; FDV is never substituted
+for market capitalization and missing metrics remain None.
+"""
+from __future__ import annotations
+
+import json
+import logging
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+
+from .models import MarketEvent
+
+LOGGER = logging.getLogger(__name__)
+USER_AGENT = "NickAI-Hunter/0.1 (+read-only market research)"
+DEX_BASE = "https://api.dexscreener.com"
+GECKO_BASE = "https://api.geckoterminal.com/api/v2"
+
+
+def _get_json(url: str, *, timeout: float = 5.0, accept: str = "application/json") -> object:
+    request = Request(url, headers={"Accept": accept, "User-Agent": USER_AGENT})
+    with urlopen(request, timeout=timeout) as response:
+        if response.status != 200:
+            raise ValueError(f"market provider returned HTTP {response.status}")
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _number(value: object) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if result >= 0 else None
+
+
+def _integer(value: object) -> int | None:
+    number = _number(value)
+    return int(number) if number is not None and number.is_integer() else None
+
+
+def _sum_txns(value: object) -> int | None:
+    if not isinstance(value, dict):
+        return None
+    buys, sells = _integer(value.get("buys")), _integer(value.get("sells"))
+    if buys is None or sells is None:
+        return None
+    return buys + sells
+
+
+def _dex_snapshot(mint: str) -> dict | None:
+    payload = _get_json(f"{DEX_BASE}/token-pairs/v1/solana/{quote(mint, safe='')}")
+    if not isinstance(payload, list):
+        return None
+    # Match the actual mint as the base token; never select a pair by ticker.
+    pairs = [
+        pair for pair in payload
+        if isinstance(pair, dict)
+        and isinstance(pair.get("baseToken"), dict)
+        and pair["baseToken"].get("address") == mint
+    ]
+    if not pairs:
+        return None
+    pairs.sort(
+        key=lambda pair: _number((pair.get("liquidity") or {}).get("usd")) or 0,
+        reverse=True,
+    )
+    pair = pairs[0]
+    volume = pair.get("volume") if isinstance(pair.get("volume"), dict) else {}
+    txns = pair.get("txns") if isinstance(pair.get("txns"), dict) else {}
+    return {
+        "price_usd": _number(pair.get("priceUsd")),
+        "market_cap_usd": _number(pair.get("marketCap")),
+        "liquidity_usd": _number((pair.get("liquidity") or {}).get("usd")),
+        "volume_5m_usd": _number(volume.get("m5")),
+        "tx_count_5m": _sum_txns(txns.get("m5")),
+        "source": "dexscreener",
+    }
+
+
+def _gecko_snapshot(mint: str) -> dict | None:
+    url = f"{GECKO_BASE}/networks/solana/tokens/{quote(mint, safe='')}/pools"
+    payload = _get_json(url, accept="application/json;version=20230302")
+    pools = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(pools, list) or not pools:
+        return None
+    candidates = []
+    for item in pools:
+        attrs = item.get("attributes") if isinstance(item, dict) else None
+        if isinstance(attrs, dict):
+            candidates.append(attrs)
+    if not candidates:
+        return None
+    candidates.sort(key=lambda attrs: _number(attrs.get("reserve_in_usd")) or 0, reverse=True)
+    attrs = candidates[0]
+    volume = attrs.get("volume_usd") if isinstance(attrs.get("volume_usd"), dict) else {}
+    transactions = attrs.get("transactions") if isinstance(attrs.get("transactions"), dict) else {}
+    m5 = transactions.get("m5") if isinstance(transactions.get("m5"), dict) else {}
+    return {
+        "price_usd": _number(attrs.get("base_token_price_usd")),
+        "market_cap_usd": _number(attrs.get("market_cap_usd")),
+        "liquidity_usd": _number(attrs.get("reserve_in_usd")),
+        "volume_5m_usd": _number(volume.get("m5")),
+        "tx_count_5m": _sum_txns(m5),
+        "source": "geckoterminal",
+    }
+
+
+def enrich_market_event(event: MarketEvent) -> MarketEvent:
+    """Return a new event enriched from free public APIs; fail closed on errors."""
+    snapshot = None
+    try:
+        snapshot = _dex_snapshot(event.token_address)
+    except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
+        LOGGER.info("DEX Screener lookup failed; trying GeckoTerminal", exc_info=True)
+    if snapshot is None:
+        try:
+            snapshot = _gecko_snapshot(event.token_address)
+        except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
+            LOGGER.info("GeckoTerminal lookup failed; preserving unknown metrics", exc_info=True)
+    if not snapshot:
+        return event
+    changes = {key: value for key, value in snapshot.items() if key != "source" and value is not None}
+    # Preserve any existing known values; do not overwrite better upstream data with nulls.
+    for key, value in changes.items():
+        if getattr(event, key) is None:
+            changes[key] = value
+        else:
+            changes.pop(key)
+    if not changes:
+        return event
+    return event.model_copy(update={"source": f"{event.source}+{snapshot['source']}", **changes})
