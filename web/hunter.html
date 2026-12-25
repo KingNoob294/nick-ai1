@@ -39,6 +39,15 @@
 <header><div class="top"><div><h1>HUNTER AI</h1><p>سامانه پایش و تحلیل توکن‌ها · نسخه اولیه</p></div><span class="state" id="connection-state">● در حال بررسی وضعیت</span></div></header>
 <main>
   <nav aria-label="بخش‌های برنامه"><a class="active" href="/hunter">داشبورد</a><a href="#candidates">شکارها</a><a href="#agents">ایجنت‌ها</a><a href="/">بازگشت به نیک</a></nav>
+  <section class="panel" style="margin-bottom:14px;line-height:1.9">
+    <b style="font-size:13px">اتصال به سرور</b>
+    <p class="muted">برای نسخه اندروید، آدرس سرور HTTPS نیک را وارد و ذخیره کنید.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="api-base" type="url" inputmode="url" placeholder="https://your-server.example" aria-label="آدرس سرور API" style="flex:1;min-width:190px;background:#0b1220;color:#e8eef8;border:1px solid #40536d;border-radius:9px;padding:10px">
+      <button id="save-api-base" type="button" style="background:#1b3b5d;color:white;border:1px solid #416b96;border-radius:9px;padding:9px 14px">ذخیره</button>
+    </div>
+    <small id="api-config-status" class="muted">در نسخه وب از همان دامنه استفاده می‌شود.</small>
+  </section>
   <div class="notice" id="system-notice"><b>وضعیت:</b> هسته API فعال است؛ اتصال منبع بازار هنوز برقرار نشده. داده زنده نمایش داده نمی‌شود.</div>
   <h2 class="section-title">نمای کلی</h2>
   <section class="stats" aria-label="آمار نمایشی">
@@ -65,15 +74,38 @@
 <footer>HUNTER AI · Android-first prototype · داده‌ها صرفاً نمایشی‌اند</footer>
 
 <script>
-(async function loadHunterState(){
+(function configureApiBase(){
+  const input = document.getElementById("api-base");
+  const status = document.getElementById("api-config-status");
+  const saved = localStorage.getItem("hunterApiBase") || "";
+  input.value = saved;
+  if (saved) status.textContent = "آدرس سرور ذخیره شده است.";
+  document.getElementById("save-api-base").addEventListener("click", () => {
+    const value = input.value.trim().replace(/\\/$/, "");
+    if (value && !/^https:\\/\\//i.test(value)) {
+      status.textContent = "آدرس سرور باید با https:// شروع شود.";
+      return;
+    }
+    localStorage.setItem("hunterApiBase", value);
+    status.textContent = value ? "آدرس سرور ذخیره شد؛ در حال بررسی اتصال..." : "استفاده از دامنه فعلی فعال شد.";
+    loadHunterState();
+  });
+})();
+
+function hunterApiUrl(path) {
+  const base = localStorage.getItem("hunterApiBase") || "";
+  return base ? base + path : path;
+}
+
+async function loadHunterState(){
   const state = document.getElementById("connection-state");
   const notice = document.getElementById("system-notice");
   const count = document.getElementById("event-count");
   const list = document.getElementById("event-list");
   try {
     const [statusResponse, eventsResponse] = await Promise.all([
-      fetch("/api/hunter/status", {headers: {"Accept": "application/json"}}),
-      fetch("/api/hunter/events?limit=30", {headers: {"Accept": "application/json"}})
+      fetch(hunterApiUrl("/api/hunter/status"), {headers: {"Accept": "application/json"}}),
+      fetch(hunterApiUrl("/api/hunter/events?limit=30"), {headers: {"Accept": "application/json"}})
     ]);
     if (!statusResponse.ok || !eventsResponse.ok) throw new Error("API unavailable");
     const status = await statusResponse.json();
@@ -105,7 +137,8 @@
     state.textContent = "● API در دسترس نیست";
     notice.textContent = "ارتباط با API برقرار نشد؛ وضعیت بازار قابل تأیید نیست.";
   }
-})();
+}
+loadHunterState();
 </script>
 <script>
   if ("serviceWorker" in navigator) {
