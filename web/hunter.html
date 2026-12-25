@@ -71,6 +71,7 @@ footer{text-align:center;padding:22px;color:#657b98;font-size:10px}
 <div class="notice" id="system-notice">در حال بررسی وضعیت سرور. داده زنده تا زمان اتصال منبع بازار تأیید نمی‌شود.</div>
 <section class="stats"><div class="panel stat"><strong id="event-count">۰</strong><span>رویداد واقعی دریافت‌شده</span></div><div class="panel stat"><strong id="alert-count">۰</strong><span>موارد پرریسک</span></div><div class="panel stat"><strong id="scan-count">۰</strong><span>تحلیل انجام‌شده</span></div></section>
 <section class="api panel"><b>اتصال به سرور HUNTER</b><p>آدرس سرور HTTPS را وارد کنید. APK فقط رابط کاربری است و برای داده زنده به بک‌اند آنلاین نیاز دارد.</p><div class="api-row"><input id="api-base" type="url" inputmode="url" placeholder="https://your-server.example" aria-label="آدرس سرور API"><button id="save-api-base" type="button">ذخیره و اتصال</button></div><small id="api-config-status" class="muted">در نسخه وب از همان دامنه استفاده می‌شود.</small></section>
+<h2 class="section-title" id="whales">ردیاب جریان نهنگ‌ها <small>Pump.fun + PumpSwap</small></h2><section class="tokens" id="whale-list"><div class="panel empty">در انتظار داده تراکنش‌ها</div></section>
 <h2 class="section-title" id="candidates">ردیاب توکن‌ها <small id="list-state">در انتظار داده</small></h2>
 <section class="tokens" id="event-list"><div class="panel empty"><div class="magnify">⌕</div><b>هنوز توکنی وارد رادار نشده</b><br>به محض دریافت رویداد واقعی، ربات به سراغ آن می‌رود.</div></section>
 <h2 class="section-title" id="team">تیم تحلیل هشت‌نقشی <small>چارچوب‌های نرم‌افزاری</small></h2>
@@ -118,9 +119,9 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&am
 async function loadHunterState(){
  const state=document.getElementById("connection-state"),notice=document.getElementById("system-notice");
  try{
-  const responses=await Promise.all([fetch(apiUrl("/api/hunter/status"),{headers:{Accept:"application/json"}}),fetch(apiUrl("/api/hunter/events?limit=30"),{headers:{Accept:"application/json"}}),fetch(apiUrl("/api/hunter/analysis?limit=30"),{headers:{Accept:"application/json"}})]);
+  const responses=await Promise.all([fetch(apiUrl("/api/hunter/status"),{headers:{Accept:"application/json"}}),fetch(apiUrl("/api/hunter/events?limit=30"),{headers:{Accept:"application/json"}}),fetch(apiUrl("/api/hunter/analysis?limit=30"),{headers:{Accept:"application/json"}}),fetch(apiUrl("/api/hunter/whales?limit=30"),{headers:{Accept:"application/json"}})]);
   if(responses.some(r=>!r.ok))throw new Error("API unavailable");
-  const [status,events,analysis]=await Promise.all(responses.map(r=>r.json()));
+  const [status,events,analysis,whales]=await Promise.all(responses.map(r=>r.json()));
   const items=analysis.items||[],byId=new Map(items.map(x=>[x.event.event_id,x]));
   state.textContent=status.connection==="connected"?"● منبع بازار متصل":"● سرور متصل · بازار خاموش";
   notice.textContent=status.connection==="connected"?"اتصال منبع بازار برقرار است. ربات رویدادهای دریافتی را یکی‌یکی بررسی می‌کند.":"سرور پاسخ می‌دهد، اما منبع بازار هنوز متصل نیست؛ هیچ اسکن زنده‌ای گزارش نمی‌شود.";
@@ -169,6 +170,17 @@ async function loadHunterState(){
     const note=document.createElement("p");note.className="token-meta";note.textContent=assessment.disclaimer+" "+perspectives.note;detail.append(note);
    }else{const pending=document.createElement("p");pending.className="token-meta";pending.textContent="جزئیات تحلیل هنوز از API دریافت نشده است.";detail.append(pending);}
    list.append(card);
+  }
+  const whaleList=document.getElementById("whale-list");whaleList.replaceChildren();
+  if(!(whales.items||[]).length){const empty=document.createElement("div");empty.className="panel empty";empty.textContent="هنوز تراکنش قابل‌تحلیل نهنگ ثبت نشده است.";whaleList.append(empty);}
+  else for(const whale of whales.items){
+   const card=document.createElement("article");card.className="panel token";
+   const name=document.createElement("div");name.className="token-name";name.textContent=whale.token_address;
+   const meta=document.createElement("div");meta.className="token-meta";
+   meta.textContent="خرید "+whale.buy_count+" · فروش "+whale.sell_count+" · ورود "+(whale.buy_volume_sol==null?"نامشخص":whale.buy_volume_sol+" SOL")+" · خروج "+(whale.sell_volume_sol==null?"نامشخص":whale.sell_volume_sol+" SOL");
+   const pressure=document.createElement("div");pressure.className="score";
+   pressure.textContent="خالص "+(whale.net_flow_sol==null?"نامشخص":whale.net_flow_sol+" SOL")+" · خرید بزرگ "+whale.whale_buy_count+" · فروش بزرگ "+whale.whale_sell_count+" · کیفیت "+whale.data_quality;
+   card.append(name,meta,pressure);whaleList.append(card);
   }
   startRealScan(items);
  }catch(_){
