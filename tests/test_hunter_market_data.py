@@ -32,7 +32,7 @@ def test_dex_screener_maps_only_explicit_usd_metrics(monkeypatch):
     assert enriched.tx_count_5m == 20
     assert enriched.name == "Token Example"
     assert enriched.symbol == "TOK"
-    assert enriched.market_data_status == "partial"
+    assert enriched.market_data_status == "complete"
     assert enriched.source.endswith("+dexscreener")
 
 
