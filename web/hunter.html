@@ -34,18 +34,18 @@
   </style>
 </head>
 <body>
-<header><div class="top"><div><h1>HUNTER AI</h1><p>سامانه پایش و تحلیل توکن‌ها · نسخه اولیه</p></div><span class="state">● هنوز به بازار متصل نیست</span></div></header>
+<header><div class="top"><div><h1>HUNTER AI</h1><p>سامانه پایش و تحلیل توکن‌ها · نسخه اولیه</p></div><span class="state" id="connection-state">● در حال بررسی وضعیت</span></div></header>
 <main>
   <nav aria-label="بخش‌های برنامه"><a class="active" href="/hunter">داشبورد</a><a href="#candidates">شکارها</a><a href="#agents">ایجنت‌ها</a><a href="/">بازگشت به نیک</a></nav>
-  <div class="notice"><b>حالت پیش‌نمایش:</b> اطلاعات این صفحه نمونه نمایشی هستند؛ هیچ داده زنده‌ای از Pump.fun دریافت نمی‌شود و هیچ ایجنتی در پس‌زمینه اجرا نیست. این نسخه فقط ظاهر و مسیر اولیه اپلیکیشن را نشان می‌دهد.</div>
+  <div class="notice" id="system-notice"><b>وضعیت:</b> هسته API فعال است؛ اتصال منبع بازار هنوز برقرار نشده. داده زنده نمایش داده نمی‌شود.</div>
   <h2 class="section-title">نمای کلی</h2>
   <section class="stats" aria-label="آمار نمایشی">
-    <div class="panel stat"><strong>۰</strong><span class="muted">توکن زنده شناسایی‌شده</span></div>
-    <div class="panel stat"><strong>۰</strong><span class="muted">هشدار فعال</span></div>
-    <div class="panel stat"><strong>۰/۸</strong><span class="muted">ایجنت عملیاتی</span></div>
+    <div class="panel stat"><strong id="event-count">۰</strong><span class="muted">رویداد دریافت‌شده</span></div>
+    <div class="panel stat"><strong id="alert-count">۰</strong><span class="muted">هشدار فعال</span></div>
+    <div class="panel stat"><strong id="agent-count">۰/۸</strong><span class="muted">ایجنت عملیاتی</span></div>
   </section>
   <h2 class="section-title" id="candidates">فهرست شکارها</h2>
-  <section class="panel empty"><div style="font-size:25px;margin-bottom:8px">⌕</div><b>هنوز داده‌ای دریافت نشده است</b><br>پس از اتصال منبع داده، توکن‌های تازه در این قسمت نمایش داده می‌شوند.</section>
+  <section class="panel empty" id="event-list"><div style="font-size:25px;margin-bottom:8px">⌕</div><b>هنوز رویدادی دریافت نشده است</b><br>پس از اتصال منبع داده، رویدادهای واقعی در این قسمت نمایش داده می‌شوند.</section>
   <h2 class="section-title" id="agents">تیم هشت‌گانه</h2>
   <section class="agents">
     <div class="panel agent"><span class="num">۱</span><div><b>مهندس ارشد</b><small>مسئول ساخت اپ و کدنویسی · تعریف‌شده، اجرا نشده</small></div></div>
@@ -61,5 +61,50 @@
   <section class="panel muted" style="line-height:2">فقط تحلیل و هشدار. خریدوفروش، اتصال کیف پول، امضای تراکنش و انتقال دارایی در این پروژه فعال نیست.</section>
 </main>
 <footer>HUNTER AI · Android-first prototype · داده‌ها صرفاً نمایشی‌اند</footer>
+
+<script>
+(async function loadHunterState(){
+  const state = document.getElementById("connection-state");
+  const notice = document.getElementById("system-notice");
+  const count = document.getElementById("event-count");
+  const list = document.getElementById("event-list");
+  try {
+    const [statusResponse, eventsResponse] = await Promise.all([
+      fetch("/api/hunter/status", {headers: {"Accept": "application/json"}}),
+      fetch("/api/hunter/events?limit=30", {headers: {"Accept": "application/json"}})
+    ]);
+    if (!statusResponse.ok || !eventsResponse.ok) throw new Error("API unavailable");
+    const status = await statusResponse.json();
+    const events = await eventsResponse.json();
+    state.textContent = status.connection === "connected" ? "● متصل" : "● بازار قطع است";
+    count.textContent = String(status.events_count);
+    notice.innerHTML = "<b>وضعیت هسته:</b> API فعال است؛ اتصال بازار برقرار نیست. فقط تحلیل و هشدار مجاز است و معامله غیرفعال است.";
+    if (events.items.length) {
+      list.replaceChildren();
+      for (const event of events.items) {
+        const row = document.createElement("div");
+        row.className = "token";
+        const details = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "token-name";
+        title.textContent = event.name || event.symbol || event.token_address;
+        const meta = document.createElement("div");
+        meta.className = "token-meta";
+        meta.textContent = event.source + " · " + event.event_type + " · " + event.observed_at;
+        details.append(title, meta);
+        const tag = document.createElement("span");
+        tag.className = "demo";
+        tag.textContent = "داده ثبت‌شده";
+        row.append(details, tag);
+        list.append(row);
+      }
+    }
+  } catch (_) {
+    state.textContent = "● API در دسترس نیست";
+    notice.textContent = "ارتباط با API برقرار نشد؛ وضعیت بازار قابل تأیید نیست.";
+  }
+})();
+</script>
+
 </body>
 </html>
