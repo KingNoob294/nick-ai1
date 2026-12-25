@@ -36,3 +36,13 @@ def test_contrarian_rejects_unknown_liquidity_and_challenger_waits():
     assert result["pre_discussion_votes"]["challenger"]["vote"] == "WAIT"
     assert result["conservative_disposition"] == "REJECT"
     assert "evidence" in result["pre_discussion_votes"]["contrarian"]
+
+
+def test_hunter_waits_without_a_score_and_explains_why():
+    result = review_perspectives(make_event(
+        liquidity_usd=None, volume_5m_usd=None, tx_count_5m=None, market_cap_usd=None
+    ))
+    hunter = result["pre_discussion_votes"]["hunter"]
+    assert hunter["vote"] == "WAIT"
+    assert "No score generated" in hunter["evidence"][0]
+    assert result["conservative_disposition"] == "REJECT"
