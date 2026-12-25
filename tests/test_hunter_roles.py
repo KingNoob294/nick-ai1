@@ -30,11 +30,11 @@ def test_roles_preserve_independent_votes_and_report_disagreement():
     assert result["conservative_disposition"] == "WAIT"
 
 
-def test_contrarian_rejects_unknown_liquidity_and_challenger_waits():
+def test_unknown_liquidity_causes_wait_not_automatic_rejection():
     result = review_perspectives(make_event(liquidity_usd=None))
-    assert result["pre_discussion_votes"]["contrarian"]["vote"] == "REJECT"
+    assert result["pre_discussion_votes"]["contrarian"]["vote"] == "WAIT"
     assert result["pre_discussion_votes"]["challenger"]["vote"] == "WAIT"
-    assert result["conservative_disposition"] == "REJECT"
+    assert result["conservative_disposition"] == "WAIT"
     assert "evidence" in result["pre_discussion_votes"]["contrarian"]
 
 
