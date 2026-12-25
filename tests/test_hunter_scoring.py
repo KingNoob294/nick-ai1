@@ -23,6 +23,7 @@ def make_event(**overrides):
 def test_assessment_rewards_liquidity_volume_and_activity():
     result = assess_token(make_event())
     assert result["score"] == 100
+    assert result["score_status"] == "complete"
     assert result["risk_level"] == "low"
     assert result["confidence"] == "high"
     assert result["data_coverage"] == 100
@@ -33,6 +34,7 @@ def test_missing_liquidity_is_explicit_and_high_risk():
     result = assess_token(make_event(liquidity_usd=None))
     assert result["risk_level"] == "high"
     assert result["confidence"] == "medium"
+    assert result["score_status"] == "provisional"
     assert "liquidity_usd" in result["missing_fields"]
     assert result["risk_flags"]
 
@@ -45,11 +47,12 @@ def test_very_low_liquidity_reduces_score_and_flags_risk():
     assert any("liquidity" in flag.lower() for flag in result["risk_flags"])
 
 
-def test_score_is_bounded_and_missing_data_is_not_fabricated():
+def test_zero_coverage_does_not_emit_a_baseline_score():
     result = assess_token(make_event(
         liquidity_usd=None, volume_5m_usd=None, tx_count_5m=None, market_cap_usd=None
     ))
-    assert 0 <= result["score"] <= 100
+    assert result["score"] is None
+    assert result["score_status"] == "insufficient_data"
     assert result["data_coverage"] == 0
     assert len(result["missing_fields"]) == 4
     assert result["confidence"] == "low"
