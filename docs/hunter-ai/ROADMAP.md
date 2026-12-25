@@ -1,0 +1,47 @@
+# HUNTER AI — Roadmap
+
+## Milestone 0 — Foundation (current)
+- [x] Verify GitHub repository access.
+- [x] Create isolated feature branch.
+- [x] Define eight specialist roles and alert-only boundary.
+- [x] Specify first mobile dashboard.
+- [ ] Review the existing app structure before implementation.
+- [ ] Create GitHub issues for the implementation workstreams.
+
+## Milestone 1 — Mobile dashboard shell
+- Add a HUNTER AI page without changing existing Nick AI chat behavior.
+- Implement RTL Persian layout and responsive states.
+- Use mock/sample data clearly labelled as demo data.
+- Add UI tests or route tests.
+
+Acceptance: dashboard loads on a narrow Android viewport; disconnected and empty states are understandable; no trading controls exist.
+
+## Milestone 2 — Market data foundation
+- Define a provider-neutral event schema.
+- Implement a read-only connector behind a server-side interface.
+- Add reconnect/backoff, rate-limit handling, timestamps, and source attribution.
+- Store events in the existing persistence strategy or a dedicated repository module.
+
+Acceptance: connector tests use fixtures; malformed/stale events are rejected or marked; secrets are not shipped to the client.
+
+## Milestone 3 — Independent analysis
+- Implement transparent score components and explicit missing-data handling.
+- Implement separate Hunter, Contrarian, and Challenger assessments.
+- Preserve pre-discussion votes and evidence.
+
+Acceptance: deterministic tests cover score calculation, hard risk vetoes, and disagreement preservation.
+
+## Milestone 4 — Alerts and Android reliability
+- Add browser notifications or an approved notification channel.
+- Document Android battery/background limits.
+- Add health/status and reconnect controls.
+
+Acceptance: users can distinguish live, stale, and disconnected states; no claim of guaranteed 24/7 phone execution.
+
+## Milestone 5 — Release hardening
+- Run full test suite and security review.
+- Review data-source terms and rate limits.
+- Prepare Android packaging only after the web/mobile module is stable.
+
+## Out of scope
+- Automated trading, wallet custody, private-key handling, transaction signing, paid trading endpoints, or guaranteed-profit predictions.
