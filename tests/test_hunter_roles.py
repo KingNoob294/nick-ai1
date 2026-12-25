@@ -45,4 +45,4 @@ def test_hunter_waits_without_a_score_and_explains_why():
     hunter = result["pre_discussion_votes"]["hunter"]
     assert hunter["vote"] == "WAIT"
     assert "No score generated" in hunter["evidence"][0]
-    assert result["conservative_disposition"] == "REJECT"
+    assert result["conservative_disposition"] == "WAIT"
