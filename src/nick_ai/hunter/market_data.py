@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -15,6 +17,8 @@ from urllib.request import Request, urlopen
 from .models import MarketEvent
 
 LOGGER = logging.getLogger(__name__)
+_RATE_LOCK = Lock()
+_LAST_REQUEST_AT: dict[str, float] = {}
 USER_AGENT = "NickAI-Hunter/0.1 (+read-only market research)"
 DEX_BASE = "https://api.dexscreener.com"
 GECKO_BASE = "https://api.geckoterminal.com/api/v2"
@@ -52,7 +56,18 @@ def _sum_txns(value: object) -> int | None:
     return buys + sells
 
 
+def _throttle(provider: str, minimum_interval: float) -> None:
+    """Serialize calls and stay below each provider public rate limit."""
+    with _RATE_LOCK:
+        now = time.monotonic()
+        wait = minimum_interval - (now - _LAST_REQUEST_AT.get(provider, 0.0))
+        if wait > 0:
+            time.sleep(wait)
+        _LAST_REQUEST_AT[provider] = time.monotonic()
+
+
 def _dex_snapshot(mint: str) -> dict | None:
+    _throttle("dexscreener", 0.21)
     payload = _get_json(f"{DEX_BASE}/token-pairs/v1/solana/{quote(mint, safe='')}")
     if not isinstance(payload, list):
         return None
@@ -84,6 +99,8 @@ def _dex_snapshot(mint: str) -> dict | None:
 
 
 def _gecko_snapshot(mint: str) -> dict | None:
+    # GeckoTerminal public API is approximately 10 requests/minute.
+    _throttle("geckoterminal", 6.1)
     url = f"{GECKO_BASE}/networks/solana/tokens/{quote(mint, safe='')}/pools"
     payload = _get_json(url, accept="application/json;version=20230203")
     pools = payload.get("data") if isinstance(payload, dict) else None
