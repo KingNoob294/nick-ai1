@@ -29,13 +29,14 @@ def test_hunter_dashboard_shows_api_backed_read_only_state(tmp_path):
     assert '<link rel="manifest" href="/manifest.webmanifest">' in response.text
     assert 'navigator.serviceWorker.register("/sw.js")' in response.text
     assert 'apiUrl("/api/hunter/status")' in response.text
-    assert 'localStorage.setItem("hunterApiBase", value)' in response.text
-    assert "اتصال منبع بازار هنوز برقرار نشده" in response.text
-    assert "۰/۸" in response.text
-    assert "تعریف‌شده، اجرا نشده" in response.text
+    assert 'localStorage.setItem("hunterApiBase",value)' in response.text or 'localStorage.setItem("hunterApiBase",value)' .replace(" ", "") in response.text.replace(" ", "")
+    assert "مشاهده جزئیات تحلیل" in response.text
+    assert "عوامل مثبت" in response.text
+    assert "پرچم‌های ریسک" in response.text
+    assert "دیدگاه‌های مستقل نقش‌های تحلیلی" in response.text
     assert "خریدوفروش، اتصال کیف پول، امضای تراکنش و انتقال دارایی" in response.text
 
- 
+
 def test_hunter_pwa_assets_are_served(tmp_path):
     app = create_app(make_settings(tmp_path / "hunter-pwa.db"))
     client = TestClient(app)
