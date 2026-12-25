@@ -30,9 +30,9 @@ def test_assessment_rewards_liquidity_volume_and_activity():
     assert result["positive_factors"]
 
 
-def test_missing_liquidity_is_explicit_and_high_risk():
+def test_missing_liquidity_is_unknown_not_confirmed_high_risk():
     result = assess_token(make_event(liquidity_usd=None))
-    assert result["risk_level"] == "high"
+    assert result["risk_level"] == "unknown"
     assert result["confidence"] == "medium"
     assert result["score_status"] == "provisional"
     assert "liquidity_usd" in result["missing_fields"]
