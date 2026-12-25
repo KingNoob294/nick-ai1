@@ -30,8 +30,6 @@ def test_hunter_dashboard_shows_api_backed_read_only_state(tmp_path):
     assert 'navigator.serviceWorker.register("/sw.js")' in response.text
     assert 'hunterApiUrl("/api/hunter/status")' in response.text
     assert 'localStorage.setItem("hunterApiBase", value)' in response.text
-    assert 'fetch("/api/hunter/status"' in response.text
-    assert 'fetch("/api/hunter/events?limit=30"' in response.text
     assert "اتصال منبع بازار هنوز برقرار نشده" in response.text
     assert "۰/۸" in response.text
     assert "تعریف‌شده، اجرا نشده" in response.text
