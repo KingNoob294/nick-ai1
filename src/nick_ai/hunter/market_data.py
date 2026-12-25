@@ -131,24 +131,40 @@ def _gecko_snapshot(mint: str) -> dict | None:
 
 
 def enrich_market_event(event: MarketEvent) -> MarketEvent:
-    """Merge explicit USD metrics from both providers, preferring DEX Screener.
+    """Enrich an event using one provider's pool snapshot only.
 
-    GeckoTerminal is queried when DEX Screener has no pool OR leaves any
-    metric missing. This avoids treating a partial DEX response as complete.
+    Once an event has a provider provenance marker, refreshes stay on that
+    provider. GeckoTerminal is a fallback only for events with no prior
+    provider data and no matching DEX Screener pool.
     """
     snapshots: list[dict] = []
-    try:
-        dex = _dex_snapshot(event.token_address)
-        if dex:
-            snapshots.append(dex)
-    except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
-        LOGGER.info("DEX Screener lookup failed; trying GeckoTerminal", exc_info=True)
-
-    # Use GeckoTerminal only when DEX Screener has no matching pool.
-    # Do not fill missing fields from a different provider/pool: mixing
-    # liquidity from one pool with volume from another creates false ratios.
     metric_keys = ("price_usd", "market_cap_usd", "liquidity_usd", "volume_5m_usd", "tx_count_5m")
-    if not snapshots:
+    has_existing_metrics = any(getattr(event, key) is not None for key in metric_keys)
+    preferred_provider = (
+        "geckoterminal" if "geckoterminal" in event.source and "dexscreener" not in event.source
+        else "dexscreener" if "dexscreener" in event.source
+        else None
+    )
+
+    if preferred_provider == "geckoterminal":
+        try:
+            gecko = _gecko_snapshot(event.token_address)
+            if gecko:
+                snapshots.append(gecko)
+        except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
+            LOGGER.info("GeckoTerminal refresh failed; preserving prior metrics", exc_info=True)
+    else:
+        try:
+            dex = _dex_snapshot(event.token_address)
+            if dex:
+                snapshots.append(dex)
+        except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
+            LOGGER.info("DEX Screener lookup failed; preserving unknown metrics", exc_info=True)
+
+    # Never switch provider for an event after a partial snapshot exists.
+    # Only use GeckoTerminal as the initial fallback when no provider metrics
+    # have previously been attached to this event.
+    if not snapshots and preferred_provider is None and not has_existing_metrics:
         try:
             gecko = _gecko_snapshot(event.token_address)
             if gecko:
