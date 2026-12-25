@@ -11,6 +11,7 @@ import websockets
 
 from .pumpportal import PumpPortalPayloadError, parse_new_token
 from .store import MarketEventStore
+from .market_data import enrich_market_event
 
 LOGGER = logging.getLogger(__name__)
 PUMPPORTAL_WS_URL = "wss://pumpportal.fun/api/data"
@@ -52,6 +53,10 @@ async def run_new_token_stream(
                     except (json.JSONDecodeError, PumpPortalPayloadError, TypeError, ValueError):
                         LOGGER.debug("Ignoring invalid PumpPortal message")
                         continue
+                    try:
+                        event = await asyncio.to_thread(enrich_market_event, event)
+                    except Exception:
+                        LOGGER.warning("Market-data enrichment failed; retaining token identity only", exc_info=True)
                     event_store.add(event)
                     status_callback("connected", event.observed_at)
         except asyncio.CancelledError:
