@@ -73,3 +73,11 @@ The whale tracker counts SOL volume only when the signer's Wrapped SOL token-bal
 Pool-sensitive USD metrics are taken from one provider snapshot for the selected pool. HUNTER does not fill missing DEX Screener fields using a different GeckoTerminal pool, because that can combine liquidity from one pool with volume from another. A partial snapshot remains partial.
 
 The assessment reports data coverage separately from evidence confidence. Confidence is a qualitative assessment of evidence reliability, not a probability of profit or price direction. An unusually high five-minute USD volume relative to reported USD liquidity (over 20x) is flagged for verification and lowers evidence confidence even when all fields are populated. The dashboard displays USD market metrics separately from SOL-denominated on-chain quote flow.
+
+
+
+## Rolling capital-flow signals (token-level)
+
+The whale endpoint now includes separate 5-minute and 15-minute rolling summaries per token. Each window reports observed trade counts, priced SOL buy/sell flow, net flow, buy-pressure percentage, and large-trade counts. A direction is labeled inflow or outflow only when a priced WSOL balance delta exists; otherwise it remains unknown. These are short-window observations, not proof of net new capital entering the token, and the in-memory event buffer limits historical coverage.
+
+HUNTER deliberately does not link the same public wallet across different tokens or create wallet histories to infer capital rotation. Cross-token wallet correlation would introduce person-level tracking and unreliable attribution. The current phase therefore reports independent token-level flow only; it does not claim to identify where a trader's funds moved next.
