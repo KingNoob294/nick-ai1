@@ -8,7 +8,8 @@ from .models import MarketEvent
 
 @dataclass(frozen=True)
 class TokenAssessment:
-    score: int
+    score: int | None
+    score_status: str
     risk_level: str
     confidence: str
     data_coverage: int
@@ -83,7 +84,6 @@ def assess_token(event: MarketEvent) -> dict:
             score -= 5
             risks.append("Reported market capitalization exceeds $1 million.")
 
-    score = max(0, min(100, score))
     coverage = round(known / total * 100)
     if event.liquidity_usd is None or event.liquidity_usd < 1_000:
         risk = "high"
@@ -93,8 +93,11 @@ def assess_token(event: MarketEvent) -> dict:
         risk = "low"
 
     confidence = "low" if coverage < 50 else "medium" if coverage < 100 else "high"
+    score_status = "insufficient_data" if known == 0 else "provisional" if known < total else "complete"
+    reported_score = None if known == 0 else max(0, min(100, score))
     assessment = TokenAssessment(
-        score=score,
+        score=reported_score,
+        score_status=score_status,
         risk_level=risk,
         confidence=confidence,
         data_coverage=coverage,
