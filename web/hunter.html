@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>HUNTER AI | نیک</title>
+  <style>
+    :root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#0b1220;color:#e8eef8}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#172b43 0,#0b1220 55%)}
+    header{padding:18px 16px 14px;border-bottom:1px solid #26354b;background:#101b2c}
+    .top{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:21px;margin:0}header p{font-size:12px;color:#9fb2cc;margin:6px 0 0}
+    .state{font-size:11px;color:#ffd58a;border:1px solid #725a2d;background:#332a19;border-radius:20px;padding:7px 10px;white-space:nowrap}
+    main{max-width:980px;margin:auto;padding:16px}
+    .notice{border:1px solid #725a2d;background:#2c2518;color:#f6d99d;padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.9;margin-bottom:15px}
+    .section-title{font-size:15px;margin:20px 0 11px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    .panel{background:#121f32;border:1px solid #263a54;border-radius:14px;padding:13px;min-width:0}
+    .stat strong{display:block;font-size:23px;margin-bottom:4px}.muted{color:#9aadc5;font-size:11px}
+    .token{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .token-name{font-weight:bold;font-size:14px}.token-meta{font-size:11px;color:#9aadc5;margin-top:6px;overflow-wrap:anywhere}
+    .demo{font-size:10px;color:#ffcf77;border:1px solid #725a2d;padding:5px 8px;border-radius:20px;white-space:nowrap}
+    .agents{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+    .agent{display:flex;align-items:flex-start;gap:9px}.num{width:26px;height:26px;border-radius:8px;background:#1d3858;color:#a8d1ff;display:grid;place-items:center;flex:none;font-size:12px}
+    .agent b{font-size:12px;display:block;margin:1px 0 5px}.agent small{font-size:10px;color:#9aadc5;line-height:1.7}
+    .empty{text-align:center;padding:25px 12px;color:#9aadc5;font-size:12px;line-height:2}
+    nav{display:flex;gap:8px;overflow:auto;padding:13px 0 2px}
+    nav a{color:#b8c8dc;text-decoration:none;border:1px solid #2b405b;padding:8px 11px;border-radius:10px;font-size:11px;white-space:nowrap}
+    nav a.active{background:#1b3b5d;color:#fff;border-color:#416b96}
+    footer{text-align:center;padding:22px;color:#71849d;font-size:10px}
+    @media(min-width:700px){main{padding:22px}.agents{grid-template-columns:repeat(4,1fr)}.stats{gap:13px}.panel{padding:16px}}
+    @media(max-width:360px){.stats{grid-template-columns:1fr}.agents{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+<header><div class="top"><div><h1>HUNTER AI</h1><p>سامانه پایش و تحلیل توکن‌ها · نسخه اولیه</p></div><span class="state">● هنوز به بازار متصل نیست</span></div></header>
+<main>
+  <nav aria-label="بخش‌های برنامه"><a class="active" href="/hunter">داشبورد</a><a href="#candidates">شکارها</a><a href="#agents">ایجنت‌ها</a><a href="/">بازگشت به نیک</a></nav>
+  <div class="notice"><b>حالت پیش‌نمایش:</b> اطلاعات این صفحه نمونه نمایشی هستند؛ هیچ داده زنده‌ای از Pump.fun دریافت نمی‌شود و هیچ ایجنتی در پس‌زمینه اجرا نیست. این نسخه فقط ظاهر و مسیر اولیه اپلیکیشن را نشان می‌دهد.</div>
+  <h2 class="section-title">نمای کلی</h2>
+  <section class="stats" aria-label="آمار نمایشی">
+    <div class="panel stat"><strong>۰</strong><span class="muted">توکن زنده شناسایی‌شده</span></div>
+    <div class="panel stat"><strong>۰</strong><span class="muted">هشدار فعال</span></div>
+    <div class="panel stat"><strong>۰/۸</strong><span class="muted">ایجنت عملیاتی</span></div>
+  </section>
+  <h2 class="section-title" id="candidates">فهرست شکارها</h2>
+  <section class="panel empty"><div style="font-size:25px;margin-bottom:8px">⌕</div><b>هنوز داده‌ای دریافت نشده است</b><br>پس از اتصال منبع داده، توکن‌های تازه در این قسمت نمایش داده می‌شوند.</section>
+  <h2 class="section-title" id="agents">تیم هشت‌گانه</h2>
+  <section class="agents">
+    <div class="panel agent"><span class="num">۱</span><div><b>مهندس ارشد</b><small>مسئول ساخت اپ و کدنویسی · تعریف‌شده، اجرا نشده</small></div></div>
+    <div class="panel agent"><span class="num">۲</span><div><b>متخصص Pump.fun</b><small>شناخت داده و چرخه توکن · تعریف‌شده، اجرا نشده</small></div></div>
+    <div class="panel agent"><span class="num">۳</span><div><b>طراح رابط کاربری</b><small>طراحی تجربه موبایل · تعریف‌شده، اجرا نشده</small></div></div>
+    <div class="panel agent"><span class="num">۴</span><div><b>برنامه‌ریز راهبردی</b><small>تقسیم وظایف و کنترل پیشرفت · تعریف‌شده، اجرا نشده</small></div></div>
+    <div class="panel agent"><span class="num">۵</span><div><b>شکارچی</b><small>کشف توکن‌های تازه · تعریف‌شده، اجرا نشده</small></div></div>
+    <div class="panel agent"><span class="num">۶</span><div><b>تحلیلگر مخالف</b><small>کشف ریسک و دلایل رد · تعریف‌شده، اجرا نشده</small></div></div>
+    <div class="panel agent"><span class="num">۷</span><div><b>بهینه‌ساز</b><small>کاهش مصرف باتری و اینترنت · تعریف‌شده، اجرا نشده</small></div></div>
+    <div class="panel agent"><span class="num">۸</span><div><b>چالشگر</b><small>ارزیابی مستقل و نقد تصمیم‌ها · تعریف‌شده، اجرا نشده</small></div></div>
+  </section>
+  <h2 class="section-title">قانون اصلی نسخه اول</h2>
+  <section class="panel muted" style="line-height:2">فقط تحلیل و هشدار. خریدوفروش، اتصال کیف پول، امضای تراکنش و انتقال دارایی در این پروژه فعال نیست.</section>
+</main>
+<footer>HUNTER AI · Android-first prototype · داده‌ها صرفاً نمایشی‌اند</footer>
+</body>
+</html>
