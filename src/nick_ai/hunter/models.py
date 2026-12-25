@@ -15,6 +15,8 @@ class MarketEvent(BaseModel):
     token_address: str = Field(min_length=1, max_length=128)
     name: str | None = Field(default=None, max_length=120)
     symbol: str | None = Field(default=None, max_length=32)
+    market_data_status: Literal["pending", "complete", "partial", "unavailable"] = "pending"
+    market_data_note: str | None = Field(default=None, max_length=240)
     source: str = Field(min_length=1, max_length=80)
     observed_at: datetime
     event_type: Literal["token_created", "trade", "snapshot"]
