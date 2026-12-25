@@ -48,3 +48,10 @@ Official references:
 - GeckoTerminal API v2: https://api.geckoterminal.com/docs/index.html
 
 This adapter is research infrastructure, not an endorsement of either provider's completeness or accuracy. Provider terms, rate limits, and availability must be reviewed before scaling.
+
+
+## Scheduled refresh of incomplete observations
+
+The server now runs a separate read-only refresh loop alongside the PumpPortal discovery stream. It revisits events with any missing market metric, processes at most five events per cycle, and uses bounded retries with increasing delays (60 seconds, 2, 4, 8, then 15 minutes). Each event is retried at most five times per process lifetime. Newly discovered metrics replace the existing event by event ID; they do not create duplicate observations. Events that become complete are removed from the retry schedule, and retry metadata is discarded when an event leaves the bounded event store.
+
+The refresh loop uses the same DEX Screener-first / GeckoTerminal-fallback adapter, preserving provider throttling and the rule that missing values remain null. It runs in a separate asyncio task and is stopped during application shutdown. The current event store remains in-memory: retries and observations are reset on process restart, and this feature does not provide durable history. No wallet, trading, signing, or order functionality is involved.
