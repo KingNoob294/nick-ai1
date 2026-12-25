@@ -98,17 +98,9 @@ def parse_trade_observation(
     if wsol_delta is not None and wsol_delta != 0:
         quote_sol = abs(wsol_delta) / LAMPORTS_PER_SOL
         quote_source = "wrapped_sol_balance_delta"
-    else:
-        pre_lamports, post_lamports = meta.get("preBalances"), meta.get("postBalances")
-        fee = meta.get("fee", 0)
-        if isinstance(pre_lamports, list) and isinstance(post_lamports, list) and pre_lamports and post_lamports:
-            try:
-                native_delta = int(pre_lamports[0]) - int(post_lamports[0]) - int(fee or 0)
-                if native_delta:
-                    quote_sol = abs(native_delta) / LAMPORTS_PER_SOL
-                    quote_source = "native_balance_estimate"
-            except (TypeError, ValueError, IndexError):
-                pass
+    # Native SOL balance deltas are not trade volume: fees, rent, account
+    # creation and unrelated transfers can contaminate them. Exact native
+    # quote amounts require decoding the Pump instruction/event.
 
     side = "buy" if token_delta > 0 else "sell"
     threshold = max(0.0, float(whale_threshold_sol))
@@ -174,7 +166,7 @@ class WhaleActivityStore:
                     "whale_sell_count": whale_sells,
                     "largest_trade_sol": max((e["quote_amount_sol"] for e in priced), default=None),
                     "last_trade_at": self._updated.get(mint),
-                    "data_quality": "estimated" if any(e.get("quote_source") == "native_balance_estimate" for e in priced) else "observed",
+                    "data_quality": "observed" if priced and all(e.get("quote_source") == "wrapped_sol_balance_delta" for e in priced) else "unavailable",
                     "sources": sorted({e["program"] for e in values}),
                 })
             rows.sort(key=lambda item: item.get("last_trade_at") or "", reverse=True)
