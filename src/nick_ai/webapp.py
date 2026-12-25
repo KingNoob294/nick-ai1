@@ -52,6 +52,7 @@ def create_app(
     tools = ToolRegistry()
 
     app = FastAPI(title="Nick AI", version="0.3.0")
+    web_dir = Path(os.getenv("NICK_WEB_DIR", str(Path(__file__).resolve().parents[2] / "web")))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["https://localhost", "capacitor://localhost"],
@@ -115,24 +116,24 @@ def create_app(
 
     @app.get("/")
     def home():
-        return FileResponse(Path(__file__).resolve().parents[2] / "web" / "index.html")
+        return FileResponse(web_dir / "index.html")
 
     @app.get("/manifest.webmanifest")
     def hunter_manifest():
-        return FileResponse(Path(__file__).resolve().parents[2] / "web" / "manifest.webmanifest", media_type="application/manifest+json")
+        return FileResponse(web_dir / "manifest.webmanifest", media_type="application/manifest+json")
 
     @app.get("/sw.js")
     def hunter_service_worker():
-        return FileResponse(Path(__file__).resolve().parents[2] / "web" / "sw.js", media_type="application/javascript")
+        return FileResponse(web_dir / "sw.js", media_type="application/javascript")
 
     @app.get("/icons/hunter.svg")
     def hunter_icon():
-        return FileResponse(Path(__file__).resolve().parents[2] / "web" / "icons" / "hunter.svg", media_type="image/svg+xml")
+        return FileResponse(web_dir / "icons" / "hunter.svg", media_type="image/svg+xml")
 
     @app.get("/hunter")
     def hunter_dashboard():
         """Serve the HUNTER AI mobile dashboard prototype (demo data only)."""
-        return FileResponse(Path(__file__).resolve().parents[2] / "web" / "hunter.html")
+        return FileResponse(web_dir / "hunter.html")
 
     @app.get("/api/hunter/status")
     def hunter_status():
