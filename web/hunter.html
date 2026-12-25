@@ -242,7 +242,30 @@ async function loadHunterState(){
    usd.textContent=market
     ? "معیارهای بازار به دلار (USD، مستقل از حجم SOL نهنگ): نقدینگی "+(market.liquidity_usd==null?"ناموجود":"$"+market.liquidity_usd)+" · حجم ۵ دقیقه "+(market.volume_5m_usd==null?"ناموجود":"$"+market.volume_5m_usd)+" · ارزش بازار "+(market.market_cap_usd==null?"ناموجود":"$"+market.market_cap_usd)
     : "معیارهای بازار به دلار (USD): هنوز برای این توکن موجود نیست.";
-   card.append(usd);whaleList.append(card);
+   card.append(usd);
+   const whaleTrades=Array.isArray(whale.whale_trades)?whale.whale_trades:[];
+   if(whaleTrades.length){
+    const heading=document.createElement("div");heading.className="detail-heading";heading.textContent="کیف پول‌های نهنگ شناسایی‌شده";
+    card.append(heading);
+    for(const trade of whaleTrades){
+     const row=document.createElement("div");row.className="token-meta";
+     const wallet=document.createElement("div");wallet.textContent="آدرس کیف پول: "+(trade.wallet_address||"نامشخص");
+     const detail=document.createElement("div");
+     detail.textContent=(trade.side==="buy"?"خرید":"فروش")+" · "+(trade.quote_amount_sol==null?"حجم SOL نامشخص":trade.quote_amount_sol+" SOL")+" · اطمینان شناسایی "+(trade.wallet_identification_confidence||"نامشخص");
+     row.append(wallet,detail);
+     if(trade.signature){
+      const link=document.createElement("a");link.href="https://solscan.io/tx/"+encodeURIComponent(trade.signature);
+      link.target="_blank";link.rel="noopener noreferrer";link.textContent="مشاهده تراکنش در Solscan";
+      row.append(link);
+     }
+     card.append(row);
+    }
+   }else{
+    const noWallet=document.createElement("div");noWallet.className="token-meta";
+    noWallet.textContent="هنوز معامله نهنگی با آدرس عمومیِ قابل انتساب و اطمینان کافی ثبت نشده است.";
+    card.append(noWallet);
+   }
+   whaleList.append(card);
   }
   detectFreshWhaleAlert(whales.items||[]);
   startRealScan(items,whales.items||[]);
