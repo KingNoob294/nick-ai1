@@ -60,7 +60,7 @@ def test_hunter_api_reports_disconnected_read_only_state(tmp_path):
     assert status.status_code == 200
     assert status.json() == {
         "mode": "alert_only", "connection": "disconnected", "provider": None,
-        "events_count": 0, "trading_enabled": False,
+        "events_count": 0, "last_event_at": None, "trading_enabled": False,
     }
 
     events = client.get("/api/hunter/events")
