@@ -55,3 +55,14 @@ def test_whale_store_aggregates_by_token_only():
     assert row["net_flow_sol"] == 4
     assert row["whale_buy_count"] == 1
     assert "wallet-public-key" not in str(row)
+
+
+def test_native_sol_balance_change_is_not_misreported_as_trade_volume():
+    tx = transaction_fixture(token_delta=200, wsol_delta=0)
+    tx["result"]["meta"]["preTokenBalances"] = tx["result"]["meta"]["preTokenBalances"][:1]
+    tx["result"]["meta"]["postTokenBalances"] = tx["result"]["meta"]["postTokenBalances"][:1]
+    event = parse_trade_observation(tx, "sig-native-only", PUMP_PROGRAM_ID, whale_threshold_sol=5)
+    assert event["side"] == "buy"
+    assert event["quote_amount_sol"] is None
+    assert event["quote_source"] == "unavailable"
+    assert event["is_whale"] is False
