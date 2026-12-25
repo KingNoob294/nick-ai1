@@ -161,3 +161,25 @@ def test_gecko_does_not_mix_pool_metrics_when_dex_returns_partial_snapshot(monke
     assert enriched.tx_count_5m is None
     assert enriched.market_data_status == "partial"
     assert enriched.source.endswith("+dexscreener")
+
+
+
+def test_refresh_does_not_switch_provider_for_existing_partial_snapshot(monkeypatch):
+    calls = []
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        if "dexscreener" in url:
+            return []
+        raise AssertionError("GeckoTerminal must not be mixed into an existing DEX event")
+    monkeypatch.setattr(market_data, "_get_json", fake_get)
+    original = event().model_copy(update={
+        "source": "pumpfun_solana_rpc+dexscreener",
+        "liquidity_usd": 1500,
+        "market_data_status": "partial",
+    })
+    refreshed = market_data.enrich_market_event(original)
+    assert len(calls) == 1
+    assert "dexscreener" in calls[0]
+    assert refreshed.liquidity_usd == 1500
+    assert refreshed.volume_5m_usd is None
+    assert "geckoterminal" not in refreshed.source
