@@ -14,6 +14,7 @@ from .agent import Agent
 from .config import Settings, load_settings
 from .memory import MemoryStore
 from .hunter.store import MarketEventStore
+from .hunter.scoring import assess_token
 from .providers.registry import build_default_registry
 from .research import build_research_plan
 from .tools import ToolRegistry
@@ -152,6 +153,25 @@ def create_app(
             raise HTTPException(status_code=400, detail="limit must be between 1 and 500")
         items = app.state.hunter_events.latest(limit)
         return {"items": [item.model_dump(mode="json") for item in items], "count": len(items)}
+
+    @app.get("/api/hunter/analysis")
+    def hunter_analysis(limit: int = 50):
+        """Return transparent heuristic assessments for recent observations."""
+        if not 1 <= limit <= 500:
+            raise HTTPException(status_code=400, detail="limit must be between 1 and 500")
+        items = app.state.hunter_events.latest(limit)
+        return {
+            "items": [
+                {
+                    "event": item.model_dump(mode="json"),
+                    "assessment": assess_token(item),
+                }
+                for item in items
+            ],
+            "count": len(items),
+            "mode": "heuristic_research_only",
+            "trading_enabled": False,
+        }
 
     @app.get("/api/history/{session_id}")
     def get_history(
