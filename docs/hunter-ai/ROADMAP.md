@@ -45,3 +45,10 @@ Acceptance: users can distinguish live, stale, and disconnected states; no claim
 
 ## Out of scope
 - Automated trading, wallet custody, private-key handling, transaction signing, paid trading endpoints, or guaranteed-profit predictions.
+
+
+## Android delivery update
+
+The first Android delivery target is an installable Progressive Web App (PWA) served by the existing FastAPI application. The dashboard now has a web manifest, service worker, and icon routes. Android Chrome installation requires HTTPS in the deployed environment. The service worker caches only static shell resources and deliberately bypasses API responses.
+
+A native APK/AAB remains a subsequent packaging milestone (Capacitor or a native Android shell). It must be built and tested in CI before being described as available. Background monitoring remains best-effort and server-side, not guaranteed by the phone.
