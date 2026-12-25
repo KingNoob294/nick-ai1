@@ -1,0 +1,38 @@
+from datetime import datetime, timezone
+
+from nick_ai.hunter.models import MarketEvent
+from nick_ai.hunter.roles import review_perspectives
+
+
+def make_event(**overrides):
+    data = {
+        "event_id": "role-1",
+        "token_address": "mint-role",
+        "source": "fixture",
+        "observed_at": datetime.now(timezone.utc),
+        "event_type": "snapshot",
+        "liquidity_usd": 20_000,
+        "volume_5m_usd": 15_000,
+        "tx_count_5m": 150,
+        "market_cap_usd": 100_000,
+    }
+    data.update(overrides)
+    return MarketEvent(**data)
+
+
+def test_roles_preserve_independent_votes_and_report_disagreement():
+    result = review_perspectives(make_event())
+    votes = result["pre_discussion_votes"]
+    assert set(votes) == {"hunter", "contrarian", "challenger"}
+    assert votes["hunter"]["vote"] == "WATCH"
+    assert votes["contrarian"]["vote"] == "WAIT"
+    assert result["agreement"] == "disagreement"
+    assert result["conservative_disposition"] == "WAIT"
+
+
+def test_contrarian_rejects_unknown_liquidity_and_challenger_waits():
+    result = review_perspectives(make_event(liquidity_usd=None))
+    assert result["pre_discussion_votes"]["contrarian"]["vote"] == "REJECT"
+    assert result["pre_discussion_votes"]["challenger"]["vote"] == "WAIT"
+    assert result["conservative_disposition"] == "REJECT"
+    assert "evidence" in result["pre_discussion_votes"]["contrarian"]
