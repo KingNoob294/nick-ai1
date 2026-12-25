@@ -1,7 +1,8 @@
-"""Read-only, token-level whale activity monitor for Pump.fun and PumpSwap.
+"""Read-only Pump.fun/PumpSwap whale monitor with transaction-scoped public trader addresses.
 
-Wallet identifiers are used transiently to pair token/quote balance deltas inside
-one transaction. They are never persisted or returned by this module.
+Only uniquely matched signer-owned token balance changes are attributed. Addresses
+are retained in a bounded in-memory trade buffer for whale alerts; no cross-token
+wallet profiles or persistent wallet histories are created.
 """
 from __future__ import annotations
 
@@ -58,14 +59,13 @@ def parse_trade_observation(
     raw_keys = message.get("accountKeys", [])
     if not isinstance(raw_keys, list) or not raw_keys:
         return None
+    # Only parsed account keys with explicit signer metadata are eligible.
+    # Never assume accountKeys[0] is the trader: it may only be the fee payer.
     signers = {
         item.get("pubkey") for item in raw_keys
-        if isinstance(item, dict) and item.get("signer") is True and isinstance(item.get("pubkey"), str)
+        if isinstance(item, dict) and item.get("signer") is True
+        and isinstance(item.get("pubkey"), str)
     }
-    if not signers:
-        first = raw_keys[0]
-        signers = {first if isinstance(first, str) else first.get("pubkey")} if isinstance(first, (str, dict)) else set()
-    signers.discard(None)
     if not signers:
         return None
 
@@ -74,40 +74,50 @@ def parse_trade_observation(
     if not isinstance(pre, list) or not isinstance(post, list):
         return None
 
-    # Aggregate token-account changes by owner and mint, restricted to a signer.
+    # Aggregate token balance deltas by actual token-account owner and mint.
     balances: dict[tuple[str, str], int] = {}
     for entries, direction in ((pre, -1), (post, 1)):
         for entry in entries:
-            owner, mint, amount = _owner(entry), entry.get("mint") if isinstance(entry, dict) else None, _amount(entry)
-            if owner in signers and isinstance(mint, str) and amount is not None:
+            if not isinstance(entry, dict):
+                continue
+            owner, mint, amount = _owner(entry), entry.get("mint"), _amount(entry)
+            if isinstance(owner, str) and isinstance(mint, str) and amount is not None:
                 key = (owner, mint)
                 balances[key] = balances.get(key, 0) + direction * amount
 
-    signer = next((item.get("pubkey") for item in raw_keys
-                    if isinstance(item, dict) and item.get("signer") is True),
-                   raw_keys[0] if isinstance(raw_keys[0], str) else raw_keys[0].get("pubkey"))
-    token_changes = [(mint, delta) for (owner, mint), delta in balances.items()
-                     if owner == signer and mint != WSOL_MINT and delta != 0]
-    if not token_changes:
+    # Candidate trader must be an explicit signer and own the changed token
+    # account. The fee payer is not selected unless their token balance changed.
+    token_deltas_by_owner: dict[str, list[tuple[str, int]]] = {}
+    for (owner, mint), delta in balances.items():
+        if owner in signers and mint != WSOL_MINT and delta != 0:
+            token_deltas_by_owner.setdefault(owner, []).append((mint, delta))
+    candidates = [
+        (owner, mint, delta)
+        for owner, changes in token_deltas_by_owner.items()
+        for mint, delta in changes
+    ]
+    if len(candidates) != 1:
+        # Multi-trader / multi-token transactions are ambiguous in this
+        # simplified parser. Do not guess which public key is the trader.
         return None
-    mint, token_delta = max(token_changes, key=lambda item: abs(item[1]))
 
-    wsol_delta = balances.get((signer, WSOL_MINT))
+    trader, mint, token_delta = candidates[0]
+    wsol_delta = balances.get((trader, WSOL_MINT))
     quote_sol = None
     quote_source = "unavailable"
     if wsol_delta is not None and wsol_delta != 0:
         quote_sol = abs(wsol_delta) / LAMPORTS_PER_SOL
         quote_source = "wrapped_sol_balance_delta"
-    # Native SOL balance deltas are not trade volume: fees, rent, account
-    # creation and unrelated transfers can contaminate them. Exact native
-    # quote amounts require decoding the Pump instruction/event.
 
     side = "buy" if token_delta > 0 else "sell"
     threshold = max(0.0, float(whale_threshold_sol))
     is_whale = quote_source == "wrapped_sol_balance_delta" and quote_sol is not None and quote_sol >= threshold
     return {
         "event_id": signature,
+        "signature": signature,
         "token_address": mint,
+        "trader_address": trader,
+        "trader_identification_confidence": "high" if quote_sol is not None else "medium",
         "program": "pumpfun" if program == PUMP_PROGRAM_ID else "pumpswap",
         "side": side,
         "token_amount_raw": abs(token_delta),
@@ -119,7 +129,7 @@ def parse_trade_observation(
 
 
 class WhaleActivityStore:
-    """Bounded token aggregates. No wallet address or wallet profile is retained."""
+    """Bounded token aggregates and recent whale trades; no cross-token wallet profiles."""
 
     def __init__(self, max_tokens: int = 1500, max_events_per_token: int = 300) -> None:
         self.max_tokens = max_tokens
@@ -220,6 +230,20 @@ class WhaleActivityStore:
                     "quote_unit": "SOL",
                     "quote_source": "wrapped_sol_balance_delta" if priced else "unavailable",
                     "sources": sorted({e["program"] for e in values}),
+                    "whale_trades": [
+                        {
+                            "wallet_address": event.get("trader_address"),
+                            "wallet_identification_confidence": event.get("trader_identification_confidence"),
+                            "side": event.get("side"),
+                            "token_amount_raw": event.get("token_amount_raw"),
+                            "quote_amount_sol": event.get("quote_amount_sol"),
+                            "signature": event.get("signature", event.get("event_id")),
+                            "observed_at": event.get("observed_at"),
+                            "program": event.get("program"),
+                        }
+                        for event in reversed(values)
+                        if event.get("is_whale") and event.get("trader_address")
+                    ],
                 })
             rows.sort(key=lambda item: item.get("last_trade_at") or "", reverse=True)
             return rows[:limit]
