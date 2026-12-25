@@ -1,11 +1,10 @@
 services:
   - type: web
     name: nick-ai
-    runtime: python
+    runtime: docker
     plan: free
-    buildCommand: pip install .
-    startCommand: nick-ai
     healthCheckPath: /health
+    autoDeploy: false
     envVars:
       - key: NICK_ENV
         value: production
@@ -19,3 +18,5 @@ services:
         sync: false
       - key: NICK_DATABASE_PATH
         value: data/nick_ai.db
+      - key: HUNTER_PUMPPORTAL_ENABLED
+        value: "true"
