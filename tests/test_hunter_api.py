@@ -127,4 +127,5 @@ def test_whale_api_attaches_separate_usd_market_metrics(tmp_path):
     row = response.json()["items"][0]
     assert row["market_metrics_usd"]["volume_5m_usd"] == 12000
     assert row["market_metrics_usd"]["liquidity_usd"] == 2500
-    assert row["quote_unit"] == "SOL" if "quote_unit" in row else True
+    assert row["quote_unit"] == "SOL"
+    assert row["buy_volume_sol"] == 6.0
