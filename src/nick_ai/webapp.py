@@ -171,7 +171,7 @@ def create_app(
                 "programs": dict(app.state.hunter_whale_status),
                 "observations_count": app.state.hunter_whales.count(),
                 "threshold_sol": float(os.getenv("HUNTER_WHALE_THRESHOLD_SOL", "5")),
-                "privacy": "token-level aggregates only; wallet identifiers are not retained",
+                "privacy": "bounded in-memory whale trade records include uniquely attributed public trader addresses; no cross-token wallet profiles or persistent wallet history",
             },
         }
 
