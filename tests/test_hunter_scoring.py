@@ -1,0 +1,54 @@
+from datetime import datetime, timezone
+
+from nick_ai.hunter.models import MarketEvent
+from nick_ai.hunter.scoring import assess_token
+
+
+def make_event(**overrides):
+    data = {
+        "event_id": "score-1",
+        "token_address": "mint-score",
+        "source": "fixture",
+        "observed_at": datetime.now(timezone.utc),
+        "event_type": "snapshot",
+        "liquidity_usd": 15_000,
+        "volume_5m_usd": 12_000,
+        "tx_count_5m": 120,
+        "market_cap_usd": 80_000,
+    }
+    data.update(overrides)
+    return MarketEvent(**data)
+
+
+def test_assessment_rewards_liquidity_volume_and_activity():
+    result = assess_token(make_event())
+    assert result["score"] == 100
+    assert result["risk_level"] == "low"
+    assert result["confidence"] == "high"
+    assert result["data_coverage"] == 100
+    assert result["positive_factors"]
+
+
+def test_missing_liquidity_is_explicit_and_high_risk():
+    result = assess_token(make_event(liquidity_usd=None))
+    assert result["risk_level"] == "high"
+    assert result["confidence"] == "medium"
+    assert "liquidity_usd" in result["missing_fields"]
+    assert result["risk_flags"]
+
+
+def test_very_low_liquidity_reduces_score_and_flags_risk():
+    result = assess_token(make_event(liquidity_usd=200))
+    assert result["score"] < 50
+    assert result["risk_level"] == "high"
+    assert any("liquidity" in flag.lower() for flag in result["risk_flags"])
+
+
+def test_score_is_bounded_and_missing_data_is_not_fabricated():
+    result = assess_token(make_event(
+        liquidity_usd=None, volume_5m_usd=None, tx_count_5m=None, market_cap_usd=None
+    ))
+    assert 0 <= result["score"] <= 100
+    assert result["data_coverage"] == 0
+    assert len(result["missing_fields"]) == 4
+    assert result["confidence"] == "low"
