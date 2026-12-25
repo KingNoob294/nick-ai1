@@ -128,3 +128,31 @@ def test_refresh_scheduler_stops_retrying_complete_event():
     refreshed = asyncio.run(refresh_incomplete_events_once(store, state, now=100.0, enrich=lambda item: item))
     assert refreshed == 0
     assert complete.event_id not in state
+
+def test_gecko_fills_missing_fields_when_dex_returns_partial_snapshot(monkeypatch):
+    calls = []
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        if "dexscreener" in url:
+            return [{
+                "baseToken": {"address": "mint-1"},
+                "priceUsd": "0.25",
+                "liquidity": {"usd": 1500},
+            }]
+        return {"data": [{"attributes": {
+            "base_token_price_usd": "0.20",
+            "market_cap_usd": "45000",
+            "reserve_in_usd": "9000",
+            "volume_usd": {"m5": "700"},
+            "transactions": {"m5": {"buys": 4, "sells": 3}},
+        }}]}
+    monkeypatch.setattr(market_data, "_get_json", fake_get)
+    enriched = market_data.enrich_market_event(event())
+    assert len(calls) == 2
+    # DEX values have priority; Gecko fills only missing fields.
+    assert enriched.price_usd == 0.25
+    assert enriched.liquidity_usd == 1500
+    assert enriched.market_cap_usd == 45000
+    assert enriched.volume_5m_usd == 700
+    assert enriched.tx_count_5m == 7
+    assert enriched.source.endswith("+dexscreener+geckoterminal")
