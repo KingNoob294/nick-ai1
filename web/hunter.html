@@ -106,14 +106,19 @@ async function loadHunterState(){
   try {
     const [statusResponse, eventsResponse] = await Promise.all([
       fetch(hunterApiUrl("/api/hunter/status"), {headers: {"Accept": "application/json"}}),
-      fetch(hunterApiUrl("/api/hunter/events?limit=30"), {headers: {"Accept": "application/json"}})
+      fetch(hunterApiUrl("/api/hunter/events?limit=30"), {headers: {"Accept": "application/json"}}),
+      fetch(hunterApiUrl("/api/hunter/analysis?limit=30"), {headers: {"Accept": "application/json"}})
     ]);
-    if (!statusResponse.ok || !eventsResponse.ok) throw new Error("API unavailable");
+    if (!statusResponse.ok || !eventsResponse.ok || !analysisResponse.ok) throw new Error("API unavailable");
     const status = await statusResponse.json();
     const events = await eventsResponse.json();
+    const analysis = await analysisResponse.json();
+    const assessmentById = new Map(analysis.items.map(item => [item.event.event_id, item.assessment]));
     state.textContent = status.connection === "connected" ? "● متصل" : "● بازار قطع است";
     count.textContent = String(status.events_count);
-    notice.innerHTML = "<b>وضعیت هسته:</b> API فعال است؛ اتصال بازار برقرار نیست. فقط تحلیل و هشدار مجاز است و معامله غیرفعال است.";
+    notice.textContent = status.connection === "connected"
+      ? "وضعیت هسته: API فعال است و اتصال منبع داده برقرار است. فقط تحلیل و هشدار مجاز است؛ معامله غیرفعال است."
+      : "وضعیت هسته: API فعال است؛ اتصال بازار برقرار نیست. فقط تحلیل و هشدار مجاز است و معامله غیرفعال است.";
     if (events.items.length) {
       list.replaceChildren();
       for (const event of events.items) {
@@ -129,7 +134,10 @@ async function loadHunterState(){
         details.append(title, meta);
         const tag = document.createElement("span");
         tag.className = "demo";
-        tag.textContent = "داده ثبت‌شده";
+        const assessment = assessmentById.get(event.event_id);
+        tag.textContent = assessment
+          ? "امتیاز " + assessment.score + "/100 · ریسک " + assessment.risk_level + " · اطمینان " + assessment.confidence
+          : "در انتظار تحلیل";
         row.append(details, tag);
         list.append(row);
       }
