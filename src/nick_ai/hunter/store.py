@@ -19,6 +19,15 @@ class MarketEventStore:
         with self._lock:
             self._events.append(event)
 
+    def replace(self, event_id: str, replacement: MarketEvent) -> bool:
+        """Replace an existing observation by ID without adding a duplicate."""
+        with self._lock:
+            for index, event in enumerate(self._events):
+                if event.event_id == event_id:
+                    self._events[index] = replacement
+                    return True
+        return False
+
     def latest(self, limit: int = 50) -> list[MarketEvent]:
         if not 1 <= limit <= 500:
             raise ValueError("limit must be between 1 and 500")
