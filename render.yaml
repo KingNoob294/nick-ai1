@@ -3,6 +3,7 @@ services:
     name: nick-ai
     runtime: docker
     plan: free
+    region: frankfurt
     healthCheckPath: /health
     autoDeploy: false
     envVars:
