@@ -15,7 +15,7 @@ def test_dex_screener_maps_only_explicit_usd_metrics(monkeypatch):
     def fake_get(url, **kwargs):
         assert "/token-pairs/v1/solana/mint-1" in url
         return [{
-            "baseToken": {"address": "mint-1", "symbol": "TOK"},
+            "baseToken": {"address": "mint-1", "name": "Token Example", "symbol": "TOK"},
             "priceUsd": "0.025",
             "marketCap": 250000,
             "fdv": 900000,
@@ -30,6 +30,9 @@ def test_dex_screener_maps_only_explicit_usd_metrics(monkeypatch):
     assert enriched.liquidity_usd == 12000
     assert enriched.volume_5m_usd == 1800
     assert enriched.tx_count_5m == 20
+    assert enriched.name == "Token Example"
+    assert enriched.symbol == "TOK"
+    assert enriched.market_data_status == "partial"
     assert enriched.source.endswith("+dexscreener")
 
 
@@ -72,8 +75,9 @@ def test_provider_failure_preserves_unknown_metrics(monkeypatch):
     monkeypatch.setattr(market_data, "_get_json", fail)
     original = event()
     enriched = market_data.enrich_market_event(original)
-    assert enriched == original
     assert enriched.price_usd is None
+    assert enriched.market_data_status == "unavailable"
+    assert "cannot yet be distinguished" in enriched.market_data_note
 
 
 def test_provider_throttle_enforces_minimum_interval(monkeypatch):
