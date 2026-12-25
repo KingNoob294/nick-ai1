@@ -27,7 +27,7 @@ def test_roles_preserve_independent_votes_and_report_disagreement():
     assert votes["hunter"]["vote"] == "WATCH"
     assert votes["contrarian"]["vote"] == "WAIT"
     assert result["agreement"] == "disagreement"
-    assert result["conservative_disposition"] == "REJECT"
+    assert result["conservative_disposition"] == "WAIT"
 
 
 def test_unknown_liquidity_causes_wait_not_automatic_rejection():
@@ -54,4 +54,5 @@ def test_challenger_waits_when_volume_and_liquidity_are_inconsistent():
     challenger = result["pre_discussion_votes"]["challenger"]
     assert challenger["vote"] == "WAIT"
     assert any("exceeds 20x" in item for item in challenger["evidence"])
-    assert result["conservative_disposition"] == "WAIT"
+    # The independent very-low-liquidity hard-reject rule remains in force.
+    assert result["conservative_disposition"] == "REJECT"
