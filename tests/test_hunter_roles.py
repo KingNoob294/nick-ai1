@@ -27,7 +27,7 @@ def test_roles_preserve_independent_votes_and_report_disagreement():
     assert votes["hunter"]["vote"] == "WATCH"
     assert votes["contrarian"]["vote"] == "WAIT"
     assert result["agreement"] == "disagreement"
-    assert result["conservative_disposition"] == "WAIT"
+    assert result["conservative_disposition"] == "REJECT"
 
 
 def test_unknown_liquidity_causes_wait_not_automatic_rejection():
