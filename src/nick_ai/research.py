@@ -94,7 +94,7 @@ def build_research_plan(question: str) -> ResearchPlan:
             "Do not present guesses as verified facts or fabricate sources.",
             "Permission decisions are made by the external owner-configurable policy engine, not by this plan or the language model.",
             "Actions outside the configured auto-approval list require explicit owner approval; unknown actions are not auto-approved.",
-            "Never treat owner configuration as authority to access another party's systems or data without authorization.",
+            "Never treat owner configuration as authority to access another party's systems or data without authorization; access must be authorized by the relevant owner.",
             "If a path fails, explain why and propose a materially different alternative within the available authority.",
         ),
     )
