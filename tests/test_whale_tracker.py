@@ -54,6 +54,10 @@ def test_whale_store_aggregates_by_token_only():
     assert row["sell_volume_sol"] == 2
     assert row["net_flow_sol"] == 4
     assert row["whale_buy_count"] == 1
+    assert row["priced_trade_count"] == 2
+    assert row["unpriced_trade_count"] == 0
+    assert row["data_quality"] == "observed"
+    assert row["quote_unit"] == "SOL"
     assert "wallet-public-key" not in str(row)
 
 
@@ -66,3 +70,9 @@ def test_native_sol_balance_change_is_not_misreported_as_trade_volume():
     assert event["quote_amount_sol"] is None
     assert event["quote_source"] == "unavailable"
     assert event["is_whale"] is False
+    store = WhaleActivityStore()
+    store.add(event)
+    row = store.latest(1)[0]
+    assert row["buy_volume_sol"] is None
+    assert row["data_quality"] == "unavailable"
+    assert row["unpriced_trade_count"] == 1
