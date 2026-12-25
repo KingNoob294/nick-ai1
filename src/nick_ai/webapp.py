@@ -180,9 +180,30 @@ def create_app(
         """Return token-level Pump.fun/PumpSwap whale activity aggregates."""
         if not 1 <= limit <= 500:
             raise HTTPException(status_code=400, detail="limit must be between 1 and 500")
+        rows = app.state.hunter_whales.latest(limit)
+        # Attach the latest available USD market snapshot separately. These
+        # USD metrics are not converted whale trade amounts and must not be
+        # added to or compared as if they were SOL-denominated quote flow.
+        market_by_mint = {}
+        for event in app.state.hunter_events.latest(500):
+            if event.token_address not in market_by_mint:
+                market_by_mint[event.token_address] = {
+                    "price_usd": event.price_usd,
+                    "market_cap_usd": event.market_cap_usd,
+                    "liquidity_usd": event.liquidity_usd,
+                    "volume_5m_usd": event.volume_5m_usd,
+                    "tx_count_5m": event.tx_count_5m,
+                    "market_data_status": event.market_data_status,
+                    "market_data_source": event.source,
+                    "market_observed_at": event.observed_at.isoformat(),
+                }
+        items = [
+            {**row, "market_metrics_usd": market_by_mint.get(row["token_address"])}
+            for row in rows
+        ]
         return {
-            "items": app.state.hunter_whales.latest(limit),
-            "count": len(app.state.hunter_whales.latest(limit)),
+            "items": items,
+            "count": len(items),
             "mode": "read_only_token_aggregates",
             "trading_enabled": False,
         }
