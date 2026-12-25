@@ -81,3 +81,18 @@ The assessment reports data coverage separately from evidence confidence. Confid
 The whale endpoint now includes separate 5-minute and 15-minute rolling summaries per token. Each window reports observed trade counts, priced SOL buy/sell flow, net flow, buy-pressure percentage, and large-trade counts. A direction is labeled inflow or outflow only when a priced WSOL balance delta exists; otherwise it remains unknown. These are short-window observations, not proof of net new capital entering the token, and the in-memory event buffer limits historical coverage.
 
 HUNTER deliberately does not link the same public wallet across different tokens or create wallet histories to infer capital rotation. Cross-token wallet correlation would introduce person-level tracking and unreliable attribution. The current phase therefore reports independent token-level flow only; it does not claim to identify where a trader's funds moved next.
+
+
+## Transaction-level whale trader attribution
+
+The whale tracker exposes a public trader address only when exactly one explicit
+transaction signer owns the observed non-WSOL token balance delta. It does not
+assume the first account key or fee payer is the trader. Transactions with
+multiple eligible signer/token changes are treated as ambiguous and skipped.
+Whale trade rows include the address, side, raw token amount, observed WSOL
+amount when available, signature, program, timestamp, and attribution confidence.
+These records are held only in the bounded in-memory event buffer and are not
+used to build cross-token wallet profiles or persistent wallet histories.
+A high-confidence attribution still depends on Solana RPC returning complete,
+correct parsed token-balance ownership metadata; this is not a guarantee against
+all complex router, custody, or multi-party transaction patterns.
