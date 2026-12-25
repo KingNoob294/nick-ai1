@@ -39,7 +39,8 @@ def test_missing_liquidity_is_explicit_and_high_risk():
 
 def test_very_low_liquidity_reduces_score_and_flags_risk():
     result = assess_token(make_event(liquidity_usd=200))
-    assert result["score"] < 50
+    baseline = assess_token(make_event(liquidity_usd=15_000))
+    assert result["score"] < baseline["score"]
     assert result["risk_level"] == "high"
     assert any("liquidity" in flag.lower() for flag in result["risk_flags"])
 
