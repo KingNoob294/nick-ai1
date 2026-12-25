@@ -28,7 +28,7 @@ def test_hunter_dashboard_shows_api_backed_read_only_state(tmp_path):
     assert "HUNTER AI" in response.text
     assert '<link rel="manifest" href="/manifest.webmanifest">' in response.text
     assert 'navigator.serviceWorker.register("/sw.js")' in response.text
-    assert 'hunterApiUrl("/api/hunter/status")' in response.text
+    assert 'apiUrl("/api/hunter/status")' in response.text
     assert 'localStorage.setItem("hunterApiBase", value)' in response.text
     assert "اتصال منبع بازار هنوز برقرار نشده" in response.text
     assert "۰/۸" in response.text
