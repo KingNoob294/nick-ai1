@@ -104,7 +104,7 @@ async function loadHunterState(){
   const count = document.getElementById("event-count");
   const list = document.getElementById("event-list");
   try {
-    const [statusResponse, eventsResponse] = await Promise.all([
+    const [statusResponse, eventsResponse, analysisResponse] = await Promise.all([
       fetch(hunterApiUrl("/api/hunter/status"), {headers: {"Accept": "application/json"}}),
       fetch(hunterApiUrl("/api/hunter/events?limit=30"), {headers: {"Accept": "application/json"}}),
       fetch(hunterApiUrl("/api/hunter/analysis?limit=30"), {headers: {"Accept": "application/json"}})
