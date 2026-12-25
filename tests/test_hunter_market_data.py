@@ -74,3 +74,15 @@ def test_provider_failure_preserves_unknown_metrics(monkeypatch):
     enriched = market_data.enrich_market_event(original)
     assert enriched == original
     assert enriched.price_usd is None
+
+
+def test_provider_throttle_enforces_minimum_interval(monkeypatch):
+    market_data._LAST_REQUEST_AT.clear()
+    clock = iter([10.0, 10.0, 10.0, 10.0])
+    sleeps = []
+    monkeypatch.setattr(market_data.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(market_data.time, "sleep", sleeps.append)
+    market_data._throttle("test-provider", 0.25)
+    market_data._throttle("test-provider", 0.25)
+    assert sleeps == [0.25]
+    market_data._LAST_REQUEST_AT.pop("test-provider", None)
