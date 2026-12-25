@@ -136,7 +136,7 @@ async function loadHunterState(){
    name.className="token-name";name.textContent=event.name||event.symbol||event.token_address;
    meta.className="token-meta";meta.textContent=event.symbol?("$"+event.symbol+" · "):"";meta.textContent+=event.source+" · "+event.event_type+" · "+event.observed_at;
    info.append(name,meta);const score=document.createElement("div");score.className="score";
-   score.textContent=assessment?("امتیاز "+assessment.score+"/100 · ریسک "+assessment.risk_level+" · "+perspectives.conservative_disposition):"در انتظار تحلیل";
+   score.textContent=assessment?(assessment.score==null?"امتیاز تولید نشد · داده ناکافی · ریسک "+assessment.risk_level+" · "+perspectives.conservative_disposition:"امتیاز "+assessment.score+"/100"+(assessment.score_status==="provisional"?" · موقت":"")+" · ریسک "+assessment.risk_level+" · "+perspectives.conservative_disposition):"در انتظار تحلیل";
    card.append(info,score);
    const actions=document.createElement("div");actions.className="token-actions";
    const toggle=document.createElement("button");toggle.type="button";toggle.className="detail-toggle";toggle.textContent="مشاهده جزئیات تحلیل";
