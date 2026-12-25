@@ -76,3 +76,54 @@ def test_native_sol_balance_change_is_not_misreported_as_trade_volume():
     assert row["buy_volume_sol"] is None
     assert row["data_quality"] == "unavailable"
     assert row["unpriced_trade_count"] == 1
+
+
+
+def test_whale_store_reports_rolling_entry_exit_flow_windows():
+    from datetime import datetime, timedelta, timezone
+
+    store = WhaleActivityStore()
+    now = datetime.now(timezone.utc)
+    def event(event_id, side, amount, minutes_ago, is_whale=False):
+        return {
+            "event_id": event_id, "token_address": "mint-window", "program": "pumpfun",
+            "side": side, "quote_amount_sol": amount, "quote_source": "wrapped_sol_balance_delta",
+            "is_whale": is_whale,
+            "observed_at": (now - timedelta(minutes=minutes_ago)).isoformat(),
+        }
+
+    store.add(event("b1", "buy", 8.0, 2, True))
+    store.add(event("s1", "sell", 3.0, 4, False))
+    store.add(event("b2", "buy", 20.0, 9, True))
+    store.add(event("s2", "sell", 4.0, 20, False))
+
+    row = store.latest(1)[0]
+    five = row["flow_5m"]
+    assert five["buy_volume_sol"] == 8.0
+    assert five["sell_volume_sol"] == 3.0
+    assert five["net_flow_sol"] == 5.0
+    assert five["flow_direction"] == "inflow"
+    assert five["buy_pressure_pct"] == round(8 / 11 * 100, 1)
+    assert five["whale_buy_count"] == 1
+    fifteen = row["flow_15m"]
+    assert fifteen["buy_volume_sol"] == 28.0
+    assert fifteen["sell_volume_sol"] == 3.0
+    assert fifteen["net_flow_sol"] == 25.0
+    assert fifteen["trades_observed"] == 3
+
+
+def test_whale_flow_window_keeps_unpriced_volume_unknown():
+    from datetime import datetime, timezone
+
+    store = WhaleActivityStore()
+    store.add({
+        "event_id": "unpriced", "token_address": "mint-unpriced", "program": "pumpfun",
+        "side": "buy", "quote_amount_sol": None, "quote_source": "unavailable",
+        "is_whale": False, "observed_at": datetime.now(timezone.utc).isoformat(),
+    })
+    flow = store.latest(1)[0]["flow_5m"]
+    assert flow["trades_observed"] == 1
+    assert flow["buy_count"] == 1
+    assert flow["buy_volume_sol"] is None
+    assert flow["net_flow_sol"] is None
+    assert flow["flow_direction"] == "unknown"
