@@ -1,0 +1,39 @@
+# HUNTER AI — Android-first research module
+
+HUNTER AI is a research-only token discovery and risk-analysis module inside Nick AI. The first target is an Android-friendly experience backed by the existing FastAPI application.
+
+## Operating boundary
+
+- Mode: **alert-only**. No buying, selling, wallet connection, signing, or transfer execution.
+- Initial market: Pump.fun / Solana token-launch data.
+- Data collection: read-only public market stream or documented public data source. Third-party sources must be clearly identified as unofficial.
+- Secrets: never put provider/API secrets in Android client code, browser bundles, commits, issues, or logs.
+- Reliability: Android background execution is best-effort; do not promise uninterrupted 24/7 monitoring from a phone.
+- Evidence: every score and alert must show source, observation time, missing data, and reasons.
+
+## Existing application
+
+This repository already contains a FastAPI application and a mobile-friendly Persian chat UI. HUNTER AI should be added as a modular feature and must not replace or break Nick AI's existing chat, provider registry, permission policy, or tests.
+
+## Eight specialist roles
+
+See [AGENTS.md](AGENTS.md).
+
+## Initial screen specification
+
+See [UI_SPEC.md](UI_SPEC.md).
+
+## Delivery plan
+
+See [ROADMAP.md](ROADMAP.md).
+
+## First milestone
+
+1. Preserve the current application and CI.
+2. Add HUNTER AI design documents and task tracking.
+3. Build a read-only mobile dashboard shell.
+4. Add a provider-neutral market-event interface.
+5. Add event storage and transparent risk scoring.
+6. Add tests and only then connect a live public stream.
+
+No live trading functionality is in scope.
