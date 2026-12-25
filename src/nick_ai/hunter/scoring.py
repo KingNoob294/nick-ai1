@@ -13,7 +13,10 @@ class TokenAssessment:
     risk_level: str
     confidence: str
     data_coverage: int
-    positive_factors: tuple[str, ...]
+    data_quality_status: str
+    consistency_flags: tuple[str, ...]
+    confidence_basis: str
+    positive_factors: tuple[str, ...>
     risk_flags: tuple[str, ...]
     missing_fields: tuple[str, ...]
     disclaimer: str = "Heuristic research triage only; not a prediction or recommendation."
