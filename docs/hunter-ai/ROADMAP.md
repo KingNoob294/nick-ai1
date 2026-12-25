@@ -62,3 +62,6 @@ A Capacitor wrapper and GitHub Actions debug-APK workflow have been added. The w
 ## Milestone 3 implementation note
 
 An initial deterministic scoring engine is available at `src/nick_ai/hunter/scoring.py` and is exposed through `GET /api/hunter/analysis`. It evaluates only available normalized USD liquidity, five-minute USD volume, five-minute transaction count, and market capitalization. Missing fields are listed explicitly, data coverage and confidence are reported, and low/unknown liquidity forces a high-risk classification. This is a transparent triage heuristic, not a profitability prediction or investment recommendation. It does not yet include independent multi-role votes or evidence-preserving deliberation.
+
+
+The first three review roles are currently deterministic rule-based perspectives, not separate autonomous AI models. Their pre-discussion votes and evidence are retained in each API response. The conservative disposition chooses REJECT over WAIT over WATCH whenever roles disagree; it is a review triage result, not a trading signal.
