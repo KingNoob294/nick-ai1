@@ -60,3 +60,8 @@ Wallet public keys are used transiently to pair token and quote balance changes 
 **Data-quality boundary:** wrapped-SOL token-balance deltas are treated as observed quote amounts. Native SOL balance deltas are only estimates because rent, fees, and other transfers can affect the same transaction. Estimated native-SOL amounts are displayed as estimated and do not independently trigger a confirmed whale classification. USD volume and liquidity are not fabricated; they remain unavailable until a reliable quote conversion or pool snapshot is present.
 
 The read-only aggregate endpoint is `GET /api/hunter/whales?limit=50`. Connector status is included in `GET /api/hunter/status`. Public shared Solana RPC is rate-limited and may miss events; this is a best-effort monitor, not guaranteed complete 24/7 coverage.
+
+
+### Conservative SOL quote accounting
+
+The whale tracker counts SOL volume only when the signer's Wrapped SOL token-balance delta is available. It deliberately does not infer trade volume from the signer's native SOL pre/post balance delta, because transaction fees, rent/account creation, and unrelated transfers can contaminate that figure. If no exact quote-token delta is available, SOL volume and net flow remain null and the observation cannot qualify as a confirmed SOL whale trade. Exact native-SOL trade amounts require decoding the active Pump/PumpSwap instruction or emitted trade event against the current program IDL.
