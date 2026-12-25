@@ -1,161 +1,135 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/icons/hunter.svg" type="image/svg+xml">
-  <title>HUNTER AI | نیک</title>
-  <style>
-    :root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#0b1220;color:#e8eef8}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#172b43 0,#0b1220 55%)}
-    header{padding:18px 16px 14px;border-bottom:1px solid #26354b;background:#101b2c}
-    .top{max-width:980px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
-    h1{font-size:21px;margin:0}header p{font-size:12px;color:#9fb2cc;margin:6px 0 0}
-    .state{font-size:11px;color:#ffd58a;border:1px solid #725a2d;background:#332a19;border-radius:20px;padding:7px 10px;white-space:nowrap}
-    main{max-width:980px;margin:auto;padding:16px}
-    .notice{border:1px solid #725a2d;background:#2c2518;color:#f6d99d;padding:11px 13px;border-radius:12px;font-size:12px;line-height:1.9;margin-bottom:15px}
-    .section-title{font-size:15px;margin:20px 0 11px}
-    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-    .panel{background:#121f32;border:1px solid #263a54;border-radius:14px;padding:13px;min-width:0}
-    .stat strong{display:block;font-size:23px;margin-bottom:4px}.muted{color:#9aadc5;font-size:11px}
-    .token{display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .token-name{font-weight:bold;font-size:14px}.token-meta{font-size:11px;color:#9aadc5;margin-top:6px;overflow-wrap:anywhere}
-    .demo{font-size:10px;color:#ffcf77;border:1px solid #725a2d;padding:5px 8px;border-radius:20px;white-space:nowrap}
-    .agents{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-    .agent{display:flex;align-items:flex-start;gap:9px}.num{width:26px;height:26px;border-radius:8px;background:#1d3858;color:#a8d1ff;display:grid;place-items:center;flex:none;font-size:12px}
-    .agent b{font-size:12px;display:block;margin:1px 0 5px}.agent small{font-size:10px;color:#9aadc5;line-height:1.7}
-    .empty{text-align:center;padding:25px 12px;color:#9aadc5;font-size:12px;line-height:2}
-    nav{display:flex;gap:8px;overflow:auto;padding:13px 0 2px}
-    nav a{color:#b8c8dc;text-decoration:none;border:1px solid #2b405b;padding:8px 11px;border-radius:10px;font-size:11px;white-space:nowrap}
-    nav a.active{background:#1b3b5d;color:#fff;border-color:#416b96}
-    footer{text-align:center;padding:22px;color:#71849d;font-size:10px}
-    @media(min-width:700px){main{padding:22px}.agents{grid-template-columns:repeat(4,1fr)}.stats{gap:13px}.panel{padding:16px}}
-    @media(max-width:360px){.stats{grid-template-columns:1fr}.agents{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
-  </style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d1b"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/hunter.svg" type="image/svg+xml">
+<title>HUNTER AI | مرکز شکار نیک</title>
+<style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#090d1b;color:#edf4ff;--cyan:#54e7ff;--violet:#a88bff;--muted:#91a2bd;--line:#263451}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#26345e 0,transparent 45%),radial-gradient(circle at 90% 30%,#102d40 0,transparent 30%),#090d1b}
+header{padding:17px 16px;border-bottom:1px solid #293653;background:#0b1120d9;backdrop-filter:blur(16px);position:sticky;top:0;z-index:5}.top,main{max-width:1020px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{display:flex;align-items:center;gap:11px}.brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#173e58,#30234f);border:1px solid #4b7395;box-shadow:0 0 24px #4bdcff2a;font-size:22px}h1{font-size:19px;margin:0;letter-spacing:.5px}header p{font-size:11px;color:var(--muted);margin:5px 0 0}.pill{font-size:10px;border:1px solid #36506b;background:#12243a;color:#a8eaff;padding:7px 10px;border-radius:30px;white-space:nowrap}
+main{padding:16px}.nav{display:flex;gap:8px;overflow:auto;padding:2px 0 15px}.nav a{white-space:nowrap;text-decoration:none;color:#b6c6dc;border:1px solid #2b3b57;border-radius:10px;padding:8px 12px;font-size:11px}.nav a:first-child{background:#18344c;border-color:#42718c;color:white}
+.panel{background:linear-gradient(145deg,#121d31ed,#0d1628ed);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 35px #0003}.hero{position:relative;overflow:hidden;padding:17px;margin-bottom:14px;background:radial-gradient(ellipse at 50% 100%,#173b58 0,transparent 58%),linear-gradient(135deg,#141b35,#0d1728 65%);border-color:#34496b}.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,#a4edff08 50%,transparent 70%);animation:sheen 8s linear infinite}@keyframes sheen{from{transform:translateX(-70%)}to{transform:translateX(70%)}}
+.hero-head{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}.eyebrow{font-size:10px;color:#8da9c9;letter-spacing:1.3px}.hero h2{font-size:18px;margin:7px 0}.hero-copy{font-size:11px;color:#aabbd1;line-height:1.9;margin:0;max-width:620px}
+.robot-stage{height:200px;margin-top:8px;position:relative;overflow:hidden;border-radius:15px;background:radial-gradient(ellipse at 50% 78%,#1d4560 0,transparent 48%),linear-gradient(180deg,#0b1425aa,#111b2d88);border:1px solid #29415e}
+.gridfloor{position:absolute;left:-15%;right:-15%;bottom:-45px;height:110px;transform:perspective(120px) rotateX(38deg);background-image:linear-gradient(#48c9ff26 1px,transparent 1px),linear-gradient(90deg,#48c9ff26 1px,transparent 1px);background-size:28px 22px;mask-image:linear-gradient(transparent,#000)}
+.orbit{position:absolute;width:80px;height:80px;border:1px dashed #52dfff55;border-radius:50%;top:26px;left:calc(50% - 40px);animation:orbit 12s linear infinite}.orbit:before,.orbit:after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 15px var(--cyan)}.orbit:before{top:7px;left:9px}.orbit:after{bottom:8px;right:8px;background:var(--violet);box-shadow:0 0 15px var(--violet)}@keyframes orbit{to{transform:rotate(360deg)}}
+.robot{position:absolute;top:42px;left:calc(50% - 35px);width:70px;height:83px;z-index:2;filter:drop-shadow(0 0 17px #48dfff66);animation:robotfloat 2.4s ease-in-out infinite}@keyframes robotfloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+.robot.walking{animation:walk 1.1s ease-in-out infinite alternate}@keyframes walk{from{transform:translate(-68px,-2px) rotate(-7deg)}to{transform:translate(68px,2px) rotate(7deg)}}
+.scanbeam{position:absolute;left:50%;top:104px;width:160px;height:2px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,var(--cyan),transparent);box-shadow:0 0 15px var(--cyan);animation:scan 2.5s ease-in-out infinite;z-index:1}@keyframes scan{0%,100%{opacity:.15;transform:translate(-50%,0)}50%{opacity:1;transform:translate(-50%,38px)}}
+.bot-caption{position:absolute;bottom:12px;left:12px;right:12px;text-align:center;font-size:11px;color:#b8d7e9;z-index:3}.bot-caption b{color:#65e8ff}.nodes{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:flex-start;padding:24px 12px 0}.node{width:34px;height:34px;border:1px solid #55708f;background:#182944;border-radius:12px;display:grid;place-items:center;color:#8ca9c8;font-size:10px;box-shadow:0 0 18px #3b92bb20}.node.active{border-color:var(--cyan);color:white;box-shadow:0 0 18px #4bdfff88;animation:pulse 1s infinite alternate}@keyframes pulse{to{transform:scale(1.12);box-shadow:0 0 24px #4bdfffbb}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:17px}.stat{padding:13px}.stat strong{font-size:23px;display:block;margin-bottom:5px;color:#eaf8ff}.stat span{font-size:10px;color:var(--muted)}
+.section-title{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:19px 2px 10px}.section-title small{font-size:10px;color:var(--muted);font-weight:normal}
+.notice{padding:11px 13px;border-radius:13px;background:#282315;border:1px solid #6c552d;color:#f2d89d;font-size:11px;line-height:1.9;margin-bottom:15px}
+.tokens{display:grid;gap:9px}.token{padding:13px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;transition:border-color .25s,transform .25s}.token.scanning{border-color:#4cdcf5;box-shadow:0 0 22px #36cfff22;transform:translateY(-2px)}.token-name{font-size:13px;font-weight:bold}.token-meta{font-size:10px;color:var(--muted);margin-top:6px;overflow-wrap:anywhere;line-height:1.8}.score{font-size:10px;color:#b5eaff;border:1px solid #345b76;background:#10263b;border-radius:9px;padding:7px 9px;max-width:150px;text-align:center;line-height:1.7}.empty{text-align:center;padding:22px;color:var(--muted);font-size:11px;line-height:2}.empty .magnify{font-size:28px;color:#6b9dbb}
+.api{padding:13px;margin:14px 0}.api b{font-size:12px}.api p{font-size:10px;color:var(--muted);line-height:1.8}.api-row{display:flex;gap:8px;flex-wrap:wrap}.api input{flex:1;min-width:170px;background:#080f1d;color:white;border:1px solid #40536d;border-radius:9px;padding:10px;font-size:11px}.api button{background:linear-gradient(135deg,#17617a,#41356f);color:white;border:1px solid #4b7899;border-radius:9px;padding:9px 14px}
+.roles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.role{padding:11px;display:flex;gap:9px;align-items:center}.role i{font-style:normal;width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#1a3551;color:#81dfff;font-size:11px;flex:none}.role b{font-size:10px;display:block}.role small{display:block;color:var(--muted);font-size:9px;margin-top:4px;line-height:1.6}
+footer{text-align:center;padding:22px;color:#657b98;font-size:10px}
+@media(min-width:700px){main{padding:22px}.hero{padding:22px}.robot-stage{height:230px}.roles{grid-template-columns:repeat(4,1fr)}.tokens{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:370px){.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:19px}.pill{font-size:9px}.hero h2{font-size:16px}.robot-stage{height:185px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+</style></head>
 <body>
-<header><div class="top"><div><h1>HUNTER AI</h1><p>سامانه پایش و تحلیل توکن‌ها · نسخه اولیه</p></div><span class="state" id="connection-state">● در حال بررسی وضعیت</span></div></header>
+<header><div class="top"><div class="brand"><div class="brand-mark">⌁</div><div><h1>HUNTER AI</h1><p>مرکز فرماندهی شکار توکن · Nick AI</p></div></div><span class="pill" id="connection-state">● در حال اتصال</span></div></header>
 <main>
-  <nav aria-label="بخش‌های برنامه"><a class="active" href="/hunter">داشبورد</a><a href="#candidates">شکارها</a><a href="#agents">ایجنت‌ها</a><a href="/">بازگشت به نیک</a></nav>
-  <section class="panel" style="margin-bottom:14px;line-height:1.9">
-    <b style="font-size:13px">اتصال به سرور</b>
-    <p class="muted">برای نسخه اندروید، آدرس سرور HTTPS نیک را وارد و ذخیره کنید.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <input id="api-base" type="url" inputmode="url" placeholder="https://your-server.example" aria-label="آدرس سرور API" style="flex:1;min-width:190px;background:#0b1220;color:#e8eef8;border:1px solid #40536d;border-radius:9px;padding:10px">
-      <button id="save-api-base" type="button" style="background:#1b3b5d;color:white;border:1px solid #416b96;border-radius:9px;padding:9px 14px">ذخیره</button>
-    </div>
-    <small id="api-config-status" class="muted">در نسخه وب از همان دامنه استفاده می‌شود.</small>
-  </section>
-  <div class="notice" id="system-notice"><b>وضعیت:</b> هسته API فعال است؛ اتصال منبع بازار هنوز برقرار نشده. داده زنده نمایش داده نمی‌شود.</div>
-  <h2 class="section-title">نمای کلی</h2>
-  <section class="stats" aria-label="آمار نمایشی">
-    <div class="panel stat"><strong id="event-count">۰</strong><span class="muted">رویداد دریافت‌شده</span></div>
-    <div class="panel stat"><strong id="alert-count">۰</strong><span class="muted">هشدار فعال</span></div>
-    <div class="panel stat"><strong id="agent-count">۰/۸</strong><span class="muted">ایجنت عملیاتی</span></div>
-  </section>
-  <h2 class="section-title" id="candidates">فهرست شکارها</h2>
-  <section class="panel empty" id="event-list"><div style="font-size:25px;margin-bottom:8px">⌕</div><b>هنوز رویدادی دریافت نشده است</b><br>پس از اتصال منبع داده، رویدادهای واقعی در این قسمت نمایش داده می‌شوند.</section>
-  <h2 class="section-title" id="agents">تیم هشت‌گانه</h2>
-  <section class="agents">
-    <div class="panel agent"><span class="num">۱</span><div><b>مهندس ارشد</b><small>مسئول ساخت اپ و کدنویسی · تعریف‌شده، اجرا نشده</small></div></div>
-    <div class="panel agent"><span class="num">۲</span><div><b>متخصص Pump.fun</b><small>شناخت داده و چرخه توکن · تعریف‌شده، اجرا نشده</small></div></div>
-    <div class="panel agent"><span class="num">۳</span><div><b>طراح رابط کاربری</b><small>طراحی تجربه موبایل · تعریف‌شده، اجرا نشده</small></div></div>
-    <div class="panel agent"><span class="num">۴</span><div><b>برنامه‌ریز راهبردی</b><small>تقسیم وظایف و کنترل پیشرفت · تعریف‌شده، اجرا نشده</small></div></div>
-    <div class="panel agent"><span class="num">۵</span><div><b>شکارچی</b><small>کشف توکن‌های تازه · تعریف‌شده، اجرا نشده</small></div></div>
-    <div class="panel agent"><span class="num">۶</span><div><b>تحلیلگر مخالف</b><small>کشف ریسک و دلایل رد · تعریف‌شده، اجرا نشده</small></div></div>
-    <div class="panel agent"><span class="num">۷</span><div><b>بهینه‌ساز</b><small>کاهش مصرف باتری و اینترنت · تعریف‌شده، اجرا نشده</small></div></div>
-    <div class="panel agent"><span class="num">۸</span><div><b>چالشگر</b><small>ارزیابی مستقل و نقد تصمیم‌ها · تعریف‌شده، اجرا نشده</small></div></div>
-  </section>
-  <h2 class="section-title">قانون اصلی نسخه اول</h2>
-  <section class="panel muted" style="line-height:2">فقط تحلیل و هشدار. خریدوفروش، اتصال کیف پول، امضای تراکنش و انتقال دارایی در این پروژه فعال نیست.</section>
-</main>
-<footer>HUNTER AI · Android-first prototype · داده‌ها صرفاً نمایشی‌اند</footer>
-
+<nav class="nav"><a href="/hunter">مرکز فرماندهی</a><a href="#candidates">توکن‌ها</a><a href="#team">تیم تحلیل</a><a href="/">بازگشت به نیک</a></nav>
+<section class="panel hero">
+ <div class="hero-head"><div><div class="eyebrow">AUTONOMOUS SCAN VISUALIZER</div><h2>اتاق عملیات شکارچی</h2><p class="hero-copy">ربات نیک آماده اسکن رویدادهای دریافتی است. هر حرکت به یک رویداد واقعی متصل می‌شود؛ بدون داده، فقط در حالت انتظار می‌ماند.</p></div><span class="pill" id="scan-state">آماده‌باش</span></div>
+ <div class="robot-stage" aria-label="نمایش بصری ربات تحلیل‌گر">
+  <div class="gridfloor"></div><div class="orbit"></div>
+  <div class="nodes"><span class="node">01</span><span class="node">02</span><span class="node">03</span><span class="node">04</span></div>
+  <div class="scanbeam"></div>
+  <svg class="robot" id="hunter-robot" viewBox="0 0 100 116" role="img" aria-label="ربات شکارچی نیک">
+   <path d="M50 4V15" stroke="#77eaff" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="5" r="5" fill="#a88bff"/>
+   <rect x="17" y="18" width="66" height="52" rx="18" fill="#243d5c" stroke="#70eaff" stroke-width="3"/>
+   <rect x="25" y="27" width="50" height="31" rx="11" fill="#071525" stroke="#426e91"/>
+   <ellipse cx="39" cy="42" rx="5" ry="7" fill="#57eaff"><animate attributeName="ry" values="7;1;7" dur="4s" repeatCount="indefinite"/></ellipse><ellipse cx="61" cy="42" rx="5" ry="7" fill="#a88bff"><animate attributeName="ry" values="7;1;7" dur="4s" repeatCount="indefinite"/></ellipse>
+   <path d="M40 77L34 91M60 77L66 91" stroke="#7eeaff" stroke-width="7" stroke-linecap="round"/><rect x="23" y="66" width="54" height="24" rx="10" fill="#294968" stroke="#6de5ff" stroke-width="2"/>
+   <path d="M34 91L28 103M66 91L72 103" stroke="#9e8cff" stroke-width="7" stroke-linecap="round"/><path d="M12 39L4 48M88 39L96 48" stroke="#66e5ff" stroke-width="5" stroke-linecap="round"/>
+   <circle cx="50" cy="78" r="5" fill="#5be8ff"/>
+  </svg>
+  <div class="bot-caption" id="bot-caption"><b>نیک:</b> منتظر دریافت اولین رویداد بازار هستم…</div>
+ </div>
+</section>
+<div class="notice" id="system-notice">در حال بررسی وضعیت سرور. داده زنده تا زمان اتصال منبع بازار تأیید نمی‌شود.</div>
+<section class="stats"><div class="panel stat"><strong id="event-count">۰</strong><span>رویداد واقعی دریافت‌شده</span></div><div class="panel stat"><strong id="alert-count">۰</strong><span>موارد پرریسک</span></div><div class="panel stat"><strong id="scan-count">۰</strong><span>تحلیل انجام‌شده</span></div></section>
+<section class="api panel"><b>اتصال به سرور HUNTER</b><p>آدرس سرور HTTPS را وارد کنید. APK فقط رابط کاربری است و برای داده زنده به بک‌اند آنلاین نیاز دارد.</p><div class="api-row"><input id="api-base" type="url" inputmode="url" placeholder="https://your-server.example" aria-label="آدرس سرور API"><button id="save-api-base" type="button">ذخیره و اتصال</button></div><small id="api-config-status" class="muted">در نسخه وب از همان دامنه استفاده می‌شود.</small></section>
+<h2 class="section-title" id="candidates">ردیاب توکن‌ها <small id="list-state">در انتظار داده</small></h2>
+<section class="tokens" id="event-list"><div class="panel empty"><div class="magnify">⌕</div><b>هنوز توکنی وارد رادار نشده</b><br>به محض دریافت رویداد واقعی، ربات به سراغ آن می‌رود.</div></section>
+<h2 class="section-title" id="team">تیم تحلیل هشت‌نقشی <small>چارچوب‌های نرم‌افزاری</small></h2>
+<section class="roles">
+ <div class="panel role"><i>۱</i><div><b>مهندس ارشد</b><small>ساخت و یکپارچه‌سازی</small></div></div><div class="panel role"><i>۲</i><div><b>متخصص Pump.fun</b><small>تحلیل چرخه توکن</small></div></div>
+ <div class="panel role"><i>۳</i><div><b>طراح تجربه</b><small>رابط بصری و موبایل</small></div></div><div class="panel role"><i>۴</i><div><b>برنامه‌ریز</b><small>اولویت و مسیر توسعه</small></div></div>
+ <div class="panel role"><i>۵</i><div><b>شکارچی</b><small>کشف رویدادهای تازه</small></div></div><div class="panel role"><i>۶</i><div><b>تحلیلگر مخالف</b><small>یافتن ریسک‌ها</small></div></div>
+ <div class="panel role"><i>۷</i><div><b>بهینه‌ساز</b><small>مصرف کم منابع</small></div></div><div class="panel role"><i>۸</i><div><b>چالشگر</b><small>نقد خروجی تحلیل</small></div></div>
+</section>
+<section class="panel" style="padding:13px;margin-top:15px;font-size:10px;color:#9eb0c8;line-height:2">حالت ایمن: فقط پایش، تحلیل و هشدار. خریدوفروش، اتصال کیف پول، امضای تراکنش و انتقال دارایی غیرفعال است. امتیازها تخمینی و مبتنی بر قواعد هستند، نه پیش‌بینی قیمت.</section>
+</main><footer>HUNTER AI · Nick AI · نسخه آزمایشی رابط کاربری</footer>
 <script>
-(function configureApiBase(){
-  const input = document.getElementById("api-base");
-  const status = document.getElementById("api-config-status");
-  const saved = localStorage.getItem("hunterApiBase") || "";
-  input.value = saved;
-  if (saved) status.textContent = "آدرس سرور ذخیره شده است.";
-  document.getElementById("save-api-base").addEventListener("click", () => {
-    let value = input.value.trim();
-    while (value.endsWith("/")) value = value.slice(0, -1);
-    if (value && !value.toLowerCase().startsWith("https://")) {
-      status.textContent = "آدرس سرور باید با https:// شروع شود.";
-      return;
-    }
-    localStorage.setItem("hunterApiBase", value);
-    status.textContent = value ? "آدرس سرور ذخیره شد؛ در حال بررسی اتصال..." : "استفاده از دامنه فعلی فعال شد.";
-    loadHunterState();
-  });
+(function(){
+ const input=document.getElementById("api-base"),status=document.getElementById("api-config-status");
+ input.value=localStorage.getItem("hunterApiBase")||"";
+ if(input.value)status.textContent="آدرس سرور ذخیره شده است.";
+ document.getElementById("save-api-base").addEventListener("click",()=>{
+  let value=input.value.trim();while(value.endsWith("/"))value=value.slice(0,-1);
+  if(value&&!/^https:\/\//i.test(value)){status.textContent="آدرس باید با https:// شروع شود.";return;}
+  localStorage.setItem("hunterApiBase",value);status.textContent=value?"آدرس ذخیره شد؛ اتصال در حال بررسی است.":"استفاده از دامنه فعلی فعال شد.";loadHunterState();
+ });
 })();
-
-function hunterApiUrl(path) {
-  const base = localStorage.getItem("hunterApiBase") || "";
-  return base ? base + path : path;
+function apiUrl(path){const base=localStorage.getItem("hunterApiBase")||"";return base+path;}
+let scanTimer=null,scanIndex=0,scanItems=[];
+function setRobotMode(mode,label){
+ const robot=document.getElementById("hunter-robot"),state=document.getElementById("scan-state");
+ robot.classList.toggle("walking",mode==="scanning");state.textContent=label;
 }
-
+function startRealScan(items){
+ scanItems=items;clearInterval(scanTimer);scanIndex=0;
+ const nodes=[...document.querySelectorAll(".node")];
+ if(!items.length){setRobotMode("idle","آماده‌باش");document.getElementById("bot-caption").innerHTML="<b>نیک:</b> منتظر دریافت اولین رویداد بازار هستم…";document.getElementById("list-state").textContent="بدون رویداد";return;}
+ const tick=()=>{
+  document.querySelectorAll(".token").forEach(el=>el.classList.remove("scanning"));nodes.forEach(el=>el.classList.remove("active"));
+  const item=items[scanIndex%items.length],id=String(item.event.event_id);
+  const card=document.querySelector('[data-event-id="'+CSS.escape(id)+'"]');if(card){card.classList.add("scanning");card.scrollIntoView({block:"nearest",behavior:"smooth"});}
+  nodes[scanIndex%nodes.length].classList.add("active");setRobotMode("scanning","در حال اسکن");
+  const name=item.event.name||item.event.symbol||"توکن ناشناس";
+  document.getElementById("bot-caption").innerHTML="<b>نیک در حال بررسی:</b> "+escapeHtml(name);
+  scanIndex++;
+ };
+ tick();scanTimer=setInterval(tick,2600);document.getElementById("list-state").textContent="اسکن رویدادهای واقعی";
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 async function loadHunterState(){
-  const state = document.getElementById("connection-state");
-  const notice = document.getElementById("system-notice");
-  const count = document.getElementById("event-count");
-  const list = document.getElementById("event-list");
-  try {
-    const [statusResponse, eventsResponse, analysisResponse] = await Promise.all([
-      fetch(hunterApiUrl("/api/hunter/status"), {headers: {"Accept": "application/json"}}),
-      fetch(hunterApiUrl("/api/hunter/events?limit=30"), {headers: {"Accept": "application/json"}}),
-      fetch(hunterApiUrl("/api/hunter/analysis?limit=30"), {headers: {"Accept": "application/json"}})
-    ]);
-    if (!statusResponse.ok || !eventsResponse.ok || !analysisResponse.ok) throw new Error("API unavailable");
-    const status = await statusResponse.json();
-    const events = await eventsResponse.json();
-    const analysis = await analysisResponse.json();
-    const analysisById = new Map(analysis.items.map(item => [item.event.event_id, item]));
-    state.textContent = status.connection === "connected" ? "● متصل" : "● بازار قطع است";
-    count.textContent = String(status.events_count);
-    notice.textContent = status.connection === "connected"
-      ? "وضعیت هسته: API فعال است و اتصال منبع داده برقرار است. فقط تحلیل و هشدار مجاز است؛ معامله غیرفعال است."
-      : "وضعیت هسته: API فعال است؛ اتصال بازار برقرار نیست. فقط تحلیل و هشدار مجاز است و معامله غیرفعال است.";
-    if (events.items.length) {
-      list.replaceChildren();
-      for (const event of events.items) {
-        const row = document.createElement("div");
-        row.className = "token";
-        const details = document.createElement("div");
-        const title = document.createElement("div");
-        title.className = "token-name";
-        title.textContent = event.name || event.symbol || event.token_address;
-        const meta = document.createElement("div");
-        meta.className = "token-meta";
-        meta.textContent = event.source + " · " + event.event_type + " · " + event.observed_at;
-        details.append(title, meta);
-        const tag = document.createElement("span");
-        tag.className = "demo";
-        const analysisItem = analysisById.get(event.event_id);
-        const assessment = analysisItem && analysisItem.assessment;
-        const perspectives = analysisItem && analysisItem.perspectives;
-        tag.textContent = assessment
-          ? "امتیاز " + assessment.score + "/100 · ریسک " + assessment.risk_level + " · تصمیم محافظه‌کارانه " + perspectives.conservative_disposition
-          : "در انتظار تحلیل";
-        row.append(details, tag);
-        list.append(row);
-      }
-    }
-  } catch (_) {
-    state.textContent = "● API در دسترس نیست";
-    notice.textContent = "ارتباط با API برقرار نشد؛ وضعیت بازار قابل تأیید نیست.";
+ const state=document.getElementById("connection-state"),notice=document.getElementById("system-notice");
+ try{
+  const responses=await Promise.all([fetch(apiUrl("/api/hunter/status"),{headers:{Accept:"application/json"}}),fetch(apiUrl("/api/hunter/events?limit=30"),{headers:{Accept:"application/json"}}),fetch(apiUrl("/api/hunter/analysis?limit=30"),{headers:{Accept:"application/json"}})]);
+  if(responses.some(r=>!r.ok))throw new Error("API unavailable");
+  const [status,events,analysis]=await Promise.all(responses.map(r=>r.json()));
+  const items=analysis.items||[],byId=new Map(items.map(x=>[x.event.event_id,x]));
+  state.textContent=status.connection==="connected"?"● منبع بازار متصل":"● سرور متصل · بازار خاموش";
+  notice.textContent=status.connection==="connected"?"اتصال منبع بازار برقرار است. ربات رویدادهای دریافتی را یکی‌یکی بررسی می‌کند.":"سرور پاسخ می‌دهد، اما منبع بازار هنوز متصل نیست؛ هیچ اسکن زنده‌ای گزارش نمی‌شود.";
+  document.getElementById("event-count").textContent=String(status.events_count||0);
+  document.getElementById("scan-count").textContent=String(items.length);
+  document.getElementById("alert-count").textContent=String(items.filter(x=>x.assessment&&x.assessment.risk_level==="high").length);
+  const list=document.getElementById("event-list");list.replaceChildren();
+  if(!(events.items||[]).length){const empty=document.createElement("div");empty.className="panel empty";empty.innerHTML='<div class="magnify">⌕</div><b>هنوز توکنی وارد رادار نشده</b><br>ربات در حالت انتظار است؛ داده ساختگی نمایش داده نمی‌شود.';list.append(empty);}
+  else for(const event of events.items){
+   const item=byId.get(event.event_id),assessment=item&&item.assessment,perspectives=item&&item.perspectives;
+   const card=document.createElement("article");card.className="panel token";card.dataset.eventId=event.event_id;
+   const info=document.createElement("div"),name=document.createElement("div"),meta=document.createElement("div");
+   name.className="token-name";name.textContent=event.name||event.symbol||event.token_address;
+   meta.className="token-meta";meta.textContent=event.symbol?("$"+event.symbol+" · "):"";meta.textContent+=event.source+" · "+event.event_type+" · "+event.observed_at;
+   info.append(name,meta);const score=document.createElement("div");score.className="score";
+   score.textContent=assessment?("امتیاز "+assessment.score+"/100 · ریسک "+assessment.risk_level+" · "+perspectives.conservative_disposition):"در انتظار تحلیل";
+   card.append(info,score);list.append(card);
   }
+  startRealScan(items);
+ }catch(_){
+  state.textContent="● API در دسترس نیست";notice.textContent="ارتباط با API برقرار نشد؛ وضعیت بازار قابل تأیید نیست.";
+  document.getElementById("event-count").textContent="۰";document.getElementById("scan-count").textContent="۰";document.getElementById("alert-count").textContent="۰";
+  clearInterval(scanTimer);setRobotMode("idle","آماده‌باش");document.getElementById("bot-caption").innerHTML="<b>نیک:</b> اتصال برقرار نیست؛ منتظر سرور هستم.";
+ }
 }
-loadHunterState();
+loadHunterState();setInterval(loadHunterState,15000);
 </script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
-  }
-</script>
-
-</body>
-</html>
+<script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
+</body></html>
