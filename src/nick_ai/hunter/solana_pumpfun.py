@@ -98,7 +98,7 @@ def fetch_transaction(signature: str, *, http_url: str | None = None, timeout: f
         "jsonrpc": "2.0",
         "id": signature,
         "method": "getTransaction",
-        "params": [signature, {"encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": 0}],
+        "params": [signature, {"encoding": "json", "commitment": "confirmed", "maxSupportedTransactionVersion": 1}],
     }).encode("utf-8")
     request = Request(url, data=body, headers={"Content-Type": "application/json", "Accept": "application/json"})
     with urlopen(request, timeout=timeout) as response:
