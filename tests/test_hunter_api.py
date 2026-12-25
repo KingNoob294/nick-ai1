@@ -66,3 +66,21 @@ def test_hunter_api_reports_disconnected_read_only_state(tmp_path):
     events = client.get("/api/hunter/events")
     assert events.status_code == 200
     assert events.json() == {"items": [], "count": 0}
+
+
+def test_hunter_analysis_endpoint_returns_explainable_assessment(tmp_path):
+    app = create_app(make_settings(tmp_path / "hunter-analysis.db"))
+    app.state.hunter_events.add(sample_event("analysis-event"))
+    client = TestClient(app)
+
+    response = client.get("/api/hunter/analysis")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] == 1
+    assert payload["mode"] == "heuristic_research_only"
+    assert payload["trading_enabled"] is False
+    assert payload["items"][0]["event"]["event_id"] == "analysis-event"
+    assessment = payload["items"][0]["assessment"]
+    assert assessment["risk_level"] == "high"
+    assert "liquidity_usd" in assessment["missing_fields"]
+    assert assessment["disclaimer"]
