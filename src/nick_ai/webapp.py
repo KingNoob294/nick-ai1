@@ -67,6 +67,7 @@ def create_app(
     app.state.hunter_last_event_at = None
     app.state.hunter_stop_event = asyncio.Event()
     app.state.hunter_task = None
+    app.state.hunter_refresh_task = None
     app.state.hunter_stream_enabled = os.getenv("HUNTER_PUMPPORTAL_ENABLED", "").lower() == "true"
 
     def update_hunter_status(connection: str, last_event_at: datetime | None) -> None:
@@ -88,17 +89,23 @@ def create_app(
             ),
             name="hunter-pumpportal-readonly",
         )
+        from .hunter.market_refresh import run_market_refresh_loop
+        app.state.hunter_refresh_task = asyncio.create_task(
+            run_market_refresh_loop(app.state.hunter_events, app.state.hunter_stop_event),
+            name="hunter-market-data-refresh",
+        )
 
     @app.on_event("shutdown")
     async def stop_hunter_stream() -> None:
         app.state.hunter_stop_event.set()
-        task = app.state.hunter_task
-        if task is not None:
+        tasks = [task for task in (app.state.hunter_task, app.state.hunter_refresh_task) if task is not None]
+        if tasks:
             try:
-                await asyncio.wait_for(task, timeout=5)
+                await asyncio.wait_for(asyncio.gather(*tasks), timeout=5)
             except asyncio.TimeoutError:
-                task.cancel()
-                await asyncio.gather(task, return_exceptions=True)
+                for task in tasks:
+                    task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
 
     def authorize(authorization: str | None) -> None:
         if settings.api_token and authorization != f"Bearer {settings.api_token}":
