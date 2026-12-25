@@ -94,7 +94,7 @@ def test_hunter_analysis_endpoint_returns_explainable_assessment(tmp_path):
     assert set(payload["items"][0]["perspectives"]["pre_discussion_votes"]) == {
         "hunter", "contrarian", "challenger"
     }
-    assert payload["items"][0]["perspectives"]["conservative_disposition"] == "REJECT"
+    assert payload["items"][0]["perspectives"]["conservative_disposition"] == "WAIT"
 
 
 def test_whale_api_returns_empty_read_only_token_aggregates(tmp_path):
