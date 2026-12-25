@@ -122,7 +122,12 @@ def assess_token(event: MarketEvent) -> dict:
         else "medium" if coverage < 100
         else "high"
     )
-    data_quality_status = "inconsistent" if consistency_flags else "consistent" if known else "unknown"
+    data_quality_status = (
+        "inconsistent" if consistency_flags
+        else "consistent" if known == total
+        else "partial" if known
+        else "unknown"
+    )
     confidence_basis = (
         "Market metrics contain a consistency warning."
         if consistency_flags
