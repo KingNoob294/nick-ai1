@@ -144,10 +144,11 @@ def enrich_market_event(event: MarketEvent) -> MarketEvent:
     except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
         LOGGER.info("DEX Screener lookup failed; trying GeckoTerminal", exc_info=True)
 
-    # Query the fallback whenever DEX has no snapshot or any explicit metric
-    # remains unavailable. Never synthesize missing values.
+    # Use GeckoTerminal only when DEX Screener has no matching pool.
+    # Do not fill missing fields from a different provider/pool: mixing
+    # liquidity from one pool with volume from another creates false ratios.
     metric_keys = ("price_usd", "market_cap_usd", "liquidity_usd", "volume_5m_usd", "tx_count_5m")
-    if not snapshots or any(snapshots[0].get(key) is None for key in metric_keys):
+    if not snapshots:
         try:
             gecko = _gecko_snapshot(event.token_address)
             if gecko:
@@ -155,8 +156,8 @@ def enrich_market_event(event: MarketEvent) -> MarketEvent:
         except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError, OSError):
             LOGGER.info("GeckoTerminal lookup failed; preserving unknown metrics", exc_info=True)
 
-    # Prefer DEX values; fill only gaps from GeckoTerminal. Existing event
-    # values always win, and provider provenance records successful sources.
+    # Use one provider snapshot for pool-sensitive metrics. Existing event
+    # values always win, and provider provenance records the selected source.
     merged: dict[str, object] = {}
     providers: list[str] = []
     for snapshot in snapshots:
