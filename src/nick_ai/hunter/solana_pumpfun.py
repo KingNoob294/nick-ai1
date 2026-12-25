@@ -52,10 +52,20 @@ def extract_created_mint(transaction: dict[str, Any], signature: str) -> str | N
     message = tx.get("message") if isinstance(tx, dict) else None
     if not isinstance(message, dict):
         return None
-    account_keys = message.get("accountKeys", [])
+    account_keys = list(message.get("accountKeys", [])) if isinstance(message.get("accountKeys", []), list) else []
+    meta = result.get("meta") if isinstance(result.get("meta"), dict) else {}
+    loaded = meta.get("loadedAddresses") if isinstance(meta.get("loadedAddresses"), dict) else {}
+    account_keys.extend(loaded.get("writable", []) if isinstance(loaded.get("writable", []), list) else [])
+    account_keys.extend(loaded.get("readonly", []) if isinstance(loaded.get("readonly", []), list) else [])
     instructions = message.get("instructions", [])
-    if not isinstance(account_keys, list) or not isinstance(instructions, list):
+    if not isinstance(instructions, list):
         return None
+    all_instructions = list(instructions)
+    inner_groups = meta.get("innerInstructions", [])
+    if isinstance(inner_groups, list):
+        for group in inner_groups:
+            if isinstance(group, dict) and isinstance(group.get("instructions"), list):
+                all_instructions.extend(group["instructions"])
 
     def key_at(index: Any) -> str | None:
         if isinstance(index, str):
@@ -65,7 +75,7 @@ def extract_created_mint(transaction: dict[str, Any], signature: str) -> str | N
             return item.get("pubkey") if isinstance(item, dict) else item if isinstance(item, str) else None
         return None
 
-    for instruction in instructions:
+    for instruction in all_instructions:
         if not isinstance(instruction, dict):
             continue
         program_id = instruction.get("programId")
