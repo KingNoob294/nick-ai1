@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pathlib import Path
 from pydantic import BaseModel, Field
@@ -45,6 +46,13 @@ def create_app(
     tools = ToolRegistry()
 
     app = FastAPI(title="Nick AI", version="0.3.0")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["https://localhost", "capacitor://localhost"],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Accept", "Authorization", "Content-Type"],
+    )
     app.state.memory = store
     app.state.provider = selected_provider
     app.state.hunter_events = MarketEventStore()
