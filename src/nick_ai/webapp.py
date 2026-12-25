@@ -65,6 +65,11 @@ def create_app(
     def home():
         return FileResponse(Path(__file__).resolve().parents[2] / "web" / "index.html")
 
+    @app.get("/hunter")
+    def hunter_dashboard():
+        """Serve the HUNTER AI mobile dashboard prototype (demo data only)."""
+        return FileResponse(Path(__file__).resolve().parents[2] / "web" / "hunter.html")
+
     @app.get("/api/history/{session_id}")
     def get_history(
         session_id: str,
