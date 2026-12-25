@@ -1,0 +1,68 @@
+from datetime import datetime, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from nick_ai.config import Settings
+from nick_ai.hunter.models import MarketEvent
+from nick_ai.hunter.store import MarketEventStore
+from nick_ai.webapp import create_app
+
+
+def make_settings(database_path):
+    return Settings(
+        environment="test", log_level="INFO", provider="openai_compatible",
+        api_base="https://example.invalid/v1", api_key="test-key", model="fake-model",
+        ollama_url="http://localhost:11434", database_path=str(database_path),
+        request_timeout=2, max_history=8, api_token="",
+    )
+
+
+def sample_event(event_id="evt-1"):
+    return MarketEvent(
+        event_id=event_id, token_address="mint-example", name="Example", symbol="EX",
+        source="fixture", observed_at=datetime.now(timezone.utc), event_type="token_created",
+        market_cap_usd=1200,
+    )
+
+
+def test_market_event_requires_timezone_aware_timestamp():
+    with pytest.raises(ValidationError):
+        MarketEvent(
+            event_id="evt", token_address="mint", source="fixture",
+            observed_at=datetime(2026, 1, 1), event_type="snapshot",
+        )
+
+
+def test_market_event_rejects_negative_market_values():
+    with pytest.raises(ValidationError):
+        MarketEvent(
+            event_id="evt", token_address="mint", source="fixture",
+            observed_at=datetime.now(timezone.utc), event_type="snapshot", price_usd=-1,
+        )
+
+
+def test_event_store_is_bounded_and_returns_newest_first():
+    store = MarketEventStore(max_events=2)
+    store.add(sample_event("one"))
+    store.add(sample_event("two"))
+    store.add(sample_event("three"))
+    assert [event.event_id for event in store.latest()] == ["three", "two"]
+    assert store.count() == 2
+
+
+def test_hunter_api_reports_disconnected_read_only_state(tmp_path):
+    app = create_app(make_settings(tmp_path / "hunter-api.db"))
+    client = TestClient(app)
+
+    status = client.get("/api/hunter/status")
+    assert status.status_code == 200
+    assert status.json() == {
+        "mode": "alert_only", "connection": "disconnected", "provider": None,
+        "events_count": 0, "trading_enabled": False,
+    }
+
+    events = client.get("/api/hunter/events")
+    assert events.status_code == 200
+    assert events.json() == {"items": [], "count": 0}
