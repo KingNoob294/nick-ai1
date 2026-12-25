@@ -1,41 +1,29 @@
-# HUNTER AI — Mobile UI specification (v0.1)
+# HUNTER AI — Mobile UI specification (v0.2)
 
 ## Product direction
-
-A Persian-first, right-to-left, mobile-first dashboard embedded in the existing Nick AI web application. The first release is a responsive web app usable from Android Chrome; a native APK is a later delivery decision.
+A Persian-first, right-to-left, mobile-first dashboard embedded in Nick AI. The Android-first interface uses a restrained futuristic visual language, with a robot scan visualizer that only animates across actual API-returned events.
 
 ## Navigation
-
 1. **شکار زنده** — stream status and newly detected tokens.
-2. **بررسی توکن** — token profile, score, risk flags, and evidence.
-3. **گزارش ایجنت‌ها** — eight role-specific assessments and disagreements.
-4. **هشدارها** — saved alert history and filters.
-5. **تنظیمات** — data source, refresh behavior, and alert preferences.
+2. **بررسی توکن** — expandable token profile, score, risk flags, evidence, and missing-data indicators.
+3. **گزارش نقش‌ها** — the three currently implemented deterministic perspectives (Hunter, Contrarian, Challenger), with explicit evidence and disagreement state.
+4. **تنظیمات اتصال** — HTTPS backend URL and refresh behavior.
 
 ## Main dashboard
+- Header: HUNTER AI and truthful connection state.
+- Summary: event count, high-risk count, and analyzed event count.
+- Candidate list: token name/symbol, mint address, source, event type, timestamp, score, risk, and conservative disposition.
+- Each candidate exposes an inline detail view without navigating away from the dashboard.
+- Detail view shows available market metrics, data coverage/confidence, positive factors, risk flags, missing fields, role votes, and their evidence.
+- Missing metrics are labeled unavailable; no synthetic market data is shown.
+- Robot scan animation cycles only through actual events returned by the API; with no events or an unavailable API it remains in standby.
 
-- Header: HUNTER AI, connection state, last event timestamp.
-- Summary row: new launches, candidates under review, rejected candidates.
-- Candidate list: token name/symbol when available, mint address, age, observed volume/activity, score, risk state.
-- Clear source attribution: official / third-party / on-chain-derived.
-- States: connecting, live, stale data, disconnected, rate-limited, and no results.
-
-## Token detail
-
-- Identity: mint address and available metadata.
-- Market observations with timestamps and source.
-- Score breakdown and missing-data indicators.
-- Risk flags shown before any positive recommendation.
-- Eight independent opinions with rationale.
-- Decision label limited to **بررسی بیشتر / انتظار / رد**. Do not display a guaranteed-profit claim or an automated buy instruction.
-
-## Agent report
-
-For every role show: status, independent assessment, confidence/uncertainty, evidence references, and timestamp. Preliminary opinions must be stored before cross-agent discussion.
+## Role honesty
+Eight roles are represented in the wider product plan, but only three deterministic rule-based perspectives currently contribute to token analysis. They are not separate autonomous AI models and must not be presented as such.
 
 ## Safety and UX
-
 - No wallet-connect button, buy/sell button, transaction signing, or seed phrase input.
 - Never expose API secrets in client-side assets.
-- Warnings must explain that scores are heuristic and not probabilities of profit.
+- Warnings explain that scores are heuristic and not probabilities of profit.
 - Do not hide stale or missing market data.
+- The APK contains the client UI only; a separately deployed HTTPS backend is required for live market data.
