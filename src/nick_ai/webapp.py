@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from .agent import Agent
 from .config import Settings, load_settings
 from .memory import MemoryStore
+from .hunter.store import MarketEventStore
 from .providers.registry import build_default_registry
 from .research import build_research_plan
 from .tools import ToolRegistry
@@ -46,6 +47,7 @@ def create_app(
     app = FastAPI(title="Nick AI", version="0.3.0")
     app.state.memory = store
     app.state.provider = selected_provider
+    app.state.hunter_events = MarketEventStore()
 
     def authorize(authorization: str | None) -> None:
         if settings.api_token and authorization != f"Bearer {settings.api_token}":
@@ -69,6 +71,25 @@ def create_app(
     def hunter_dashboard():
         """Serve the HUNTER AI mobile dashboard prototype (demo data only)."""
         return FileResponse(Path(__file__).resolve().parents[2] / "web" / "hunter.html")
+
+    @app.get("/api/hunter/status")
+    def hunter_status():
+        """Return truthful read-only market connector status."""
+        return {
+            "mode": "alert_only",
+            "connection": "disconnected",
+            "provider": None,
+            "events_count": app.state.hunter_events.count(),
+            "trading_enabled": False,
+        }
+
+    @app.get("/api/hunter/events")
+    def hunter_events(limit: int = 50):
+        """Return the latest normalized market observations."""
+        if not 1 <= limit <= 500:
+            raise HTTPException(status_code=400, detail="limit must be between 1 and 500")
+        items = app.state.hunter_events.latest(limit)
+        return {"items": [item.model_dump(mode="json") for item in items], "count": len(items)}
 
     @app.get("/api/history/{session_id}")
     def get_history(
