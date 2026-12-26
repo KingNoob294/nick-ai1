@@ -1,8 +1,4 @@
-"""Central coordinator for deterministic HUNTER review handlers.
-
-The coordinator validates each role output against its execution contract.
-It does not launch autonomous workers, call an LLM, trade, or access wallets.
-"""
+"""Central coordinator for deterministic HUNTER review handlers."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -15,7 +11,8 @@ from .hunter.roles import review_perspectives
 
 
 def run_team_review(event: MarketEvent, governance=None) -> dict:
-    """Run available local handlers and isolate invalid/missing role outputs."""
+    """Run available handlers, enforce governance, and isolate invalid outputs."""
+    task_id = f"review-{uuid4().hex}"
     perspectives = review_perspectives(event)
     votes = perspectives.get("pre_discussion_votes", {})
     contracts = {item["agent_id"]: item for item in get_agent_contracts()}
@@ -28,17 +25,6 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
     for agent in registry:
         agent_id = agent["id"]
         contract = contracts[agent_id]
-        if governance is not None and governance.is_suspended(agent_id):
-            suspended_count += 1
-            results.append({
-                "agent_id": agent_id,
-                "status": "suspended",
-                "execution_mode": "governance_blocked",
-                "contract": contract,
-                "result": None,
-                "error": "temporarily_suspended_by_supervisor",
-            })
-            continue
         if governance is not None and governance.is_suspended(agent_id):
             suspended_count += 1
             results.append({
@@ -86,9 +72,7 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
 
     active_count = len(completed_votes) + failed_count
     if governance is not None:
-        governance.record_review(f"review-{event.event_id}-{uuid4().hex}", results)
-    if governance is not None:
-        governance.record_review(f"review-{event.event_id}-{uuid4().hex}", results)
+        governance.record_review(task_id, results)
     task_status = "completed" if failed_count == 0 else (
         "failed" if len(completed_votes) == 0 else "partial_failed"
     )
@@ -99,17 +83,16 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
     else:
         agreement = "unanimous" if len(votes_set) == 1 and len(completed_votes) == active_count else "disagreement"
         disposition = "REJECT" if "REJECT" in votes_set else (
-            "WAIT" if "WAIT" in votes_set or failed_count else "WATCH"
+            "WAIT" if "WAIT" in votes_set or failed_count or suspended_count else "WATCH"
         )
+    if suspended_count:
+        disposition = "WAIT"
 
     return {
-        "task_id": f"review-{uuid4().hex}",
+        "task_id": task_id,
         "status": task_status,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "input": {
-            "event_id": event.event_id,
-            "token_address": event.token_address,
-        },
+        "input": {"event_id": event.event_id, "token_address": event.token_address},
         "execution_mode": "deterministic_rule_based",
         "agent_results": results,
         "completed_agents": len(completed_votes),
