@@ -18,6 +18,7 @@ from .hunter.whale_tracker import WhaleActivityStore
 from .hunter.scoring import assess_token
 from .hunter.roles import review_perspectives
 from .agents.team import get_team_status
+from .agents.contracts import get_agent_contracts
 from .orchestrator import run_team_review
 from .providers.registry import build_default_registry
 from .research import build_research_plan
@@ -161,6 +162,15 @@ def create_app(
     def agents_team():
         """Return the truthful registry and implementation state of all roles."""
         return get_team_status()
+
+    @app.get("/api/agents/contracts")
+    def agents_contracts():
+        """Return execution contracts, permission boundaries, and handler availability."""
+        return {
+            "items": get_agent_contracts(),
+            "count": len(get_agent_contracts()),
+            "trading_enabled": False,
+        }
 
     @app.get("/api/agents/reviews")
     def agents_reviews(limit: int = 50):
