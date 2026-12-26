@@ -28,8 +28,8 @@ _TEAM = (
     {
         "id": "financial_analyst", "team_id": "token_analysis", "name": "تحلیلگر مالی",
         "purpose": "بررسی ریسک، نقدینگی، حجم و جریان سرمایه؛ بدون پیش‌بینی سود یا اجرای معامله.",
-        "status": "planned", "execution_mode": "not_implemented",
-        "capabilities": ["risk_review", "financial_metrics"],
+        "status": "implemented", "execution_mode": "deterministic_rule_based",
+        "capabilities": ["risk_review", "financial_metrics", "liquidity_analysis", "volume_analysis"],
     },
     {
         "id": "development_planner", "team_id": "project_delivery", "name": "برنامه‌ریز توسعه",
