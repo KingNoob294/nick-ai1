@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from .agents.contracts import get_agent_contracts
+from .agents.contracts import get_agent_contracts, validate_role_result
 from .agents.collaboration import run_peer_review
 from .agents.team import get_team_groups
 from .hunter.models import MarketEvent
@@ -45,7 +45,6 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
             continue
 
         role_result = votes.get(agent_id)
-        from .agents.contracts import validate_role_result
         valid, error = validate_role_result(agent_id, role_result)
         if valid:
             completed_votes[agent_id] = role_result
@@ -76,7 +75,7 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
         agreement = "unanimous" if len(votes_set) == 1 and len(completed_votes) == active_count else "disagreement"
 
     disposition = collaboration["final_disposition"]
-    if (failed_count or suspended_count or not_implemented_count) and disposition != "REJECT":
+    if (failed_count or suspended_count) and disposition != "REJECT":
         disposition = "WAIT"
     collaboration["final_disposition"] = disposition
 
