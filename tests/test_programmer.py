@@ -35,7 +35,18 @@ def test_programmer_rejects_empty_objective_and_unsafe_paths():
     else:
         raise AssertionError("empty objective must be rejected")
 
-    for path in ("../outside.py", "/etc/passwd", ".env", "keys/private.pem"):
+    unsafe_paths = (
+        "../outside.py",
+        "/etc/passwd",
+        ".env",
+        ".env.local",
+        ".env.production",
+        "config/.env.staging",
+        "keys/private.pem",
+        ".ssh/id_rsa",
+        ".aws/credentials",
+    )
+    for path in unsafe_paths:
         try:
             build_programmer_task("Review a code change", [path])
         except ValueError:
