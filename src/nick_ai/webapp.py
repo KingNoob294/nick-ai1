@@ -27,6 +27,7 @@ from .research import build_research_plan
 from .agents.web_researcher import review_research_sources
 from .agents.development_planner import build_development_plan
 from .agents.programmer import build_programmer_task
+from .agents.github_engineer import review_github_evidence
 from .tools import ToolRegistry
 
 
@@ -58,6 +59,15 @@ class CodeTaskRequest(BaseModel):
     target_files: list[str] = Field(default_factory=list, max_length=20)
     constraints: list[str] = Field(default_factory=list, max_length=20)
     context: str = Field(default="", max_length=4000)
+
+
+class GitHubReviewRequest(BaseModel):
+    objective: str = Field(min_length=3, max_length=2000)
+    repository_url: str = Field(min_length=20, max_length=500)
+    branch: str = Field(min_length=1, max_length=255)
+    pull_request_url: str | None = Field(default=None, max_length=500)
+    pull_request_state: str = Field(default="not_provided", max_length=32)
+    ci_runs: list[dict] = Field(default_factory=list, max_length=20)
 
 
 class ChatResponse(BaseModel):
@@ -234,6 +244,22 @@ def create_app(
         try:
             return build_programmer_task(
                 payload.objective, payload.target_files, payload.constraints, context=payload.context
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/agents/github-engineer")
+    def agents_github_engineer(payload: GitHubReviewRequest, authorization: str | None = Header(default=None)):
+        """Review caller-supplied GitHub and CI metadata; never connects or mutates GitHub."""
+        authorize(authorization)
+        try:
+            return review_github_evidence(
+                payload.objective,
+                payload.repository_url,
+                payload.branch,
+                pull_request_url=payload.pull_request_url,
+                pull_request_state=payload.pull_request_state,
+                ci_runs=payload.ci_runs,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
