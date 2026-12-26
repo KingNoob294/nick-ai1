@@ -83,10 +83,16 @@ def validate_role_result(agent_id: str, result: object, *, require_handler: bool
             not isinstance(result.get("plan"), list) or not isinstance(result.get("dependencies"), list)
         ):
             return False, "plan_and_dependencies_must_be_lists"
-        if agent_id == "programmer" and (
-            not isinstance(result.get("patch_plan"), list) or not isinstance(result.get("tests"), list)
-        ):
-            return False, "patch_plan_and_tests_must_be_lists"
+        if agent_id == "programmer":
+            if not isinstance(result.get("patch_plan"), list) or not isinstance(result.get("tests"), list):
+                return False, "patch_plan_and_tests_must_be_lists"
+            if (
+                result.get("proposal_only") is not True
+                or result.get("repository_modified") is not False
+                or result.get("commands_executed") is not False
+                or result.get("trading_enabled") is not False
+            ):
+                return False, "programmer_must_remain_proposal_only_and_read_only"
         if agent_id == "web_researcher" and (
             not isinstance(result.get("findings"), list) or not isinstance(result.get("sources"), list)
         ):
