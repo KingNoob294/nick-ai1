@@ -53,4 +53,4 @@ The existence of a workflow file is not proof that an APK has been built. The de
 - [ ] Complete Android artifact and device testing.
 - [ ] Complete human code review and reconcile any requested changes.
 
-The debug APK workflow runs on every push to this feature branch so the build result can be checked alongside backend tests.\n\nNo merge or production deployment is authorized by passing CI or building an APK.
+The Android debug APK build is included in pull-request CI. The current repository has no npm lockfile, so CI uses npm install rather than npm ci.\n\nNo merge or production deployment is authorized by passing CI or building an APK.
