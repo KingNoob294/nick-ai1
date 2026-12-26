@@ -2,9 +2,6 @@ name: Android debug APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/hunter-ai-android-foundation
 
 permissions:
   contents: read
@@ -19,14 +16,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
       - name: Install dependencies
-        run: npm ci
+        run: npm install
       - name: Build web bundle
         run: npm run build
       - name: Generate Android project
