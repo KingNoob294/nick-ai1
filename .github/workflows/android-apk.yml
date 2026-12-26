@@ -5,6 +5,14 @@ on:
   push:
     branches:
       - feature/hunter-ai-android-foundation
+    paths:
+      - "web/hunter.html"
+      - "web/manifest.webmanifest"
+      - "web/icons/**"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - "scripts/**"
 
 permissions:
   contents: read
