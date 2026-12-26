@@ -39,13 +39,15 @@ def test_orchestrator_runs_only_implemented_handlers():
     assert result["status"] == "completed"
     assert result["execution_mode"] == "deterministic_rule_based"
     assert result["trading_enabled"] is False
-    assert len(result["agent_results"]) == 8
+    assert result["team_id"] == "token_analysis"
+    assert len(result["agent_results"]) == 4
 
     completed = {item["agent_id"] for item in result["agent_results"] if item["status"] == "completed"}
     planned = {item["agent_id"] for item in result["agent_results"] if item["status"] == "not_implemented"}
     assert completed == {"hunter", "contrarian", "challenger"}
-    assert len(planned) == 5
+    assert planned == {"financial_analyst"}
     assert all(item["result"] is None for item in result["agent_results"] if item["status"] == "not_implemented")
+    assert "programmer" not in {item["agent_id"] for item in result["agent_results"]}
 
 
 def test_team_and_orchestrator_api_are_read_only_and_bounded(tmp_path):
