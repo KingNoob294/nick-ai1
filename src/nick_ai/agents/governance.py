@@ -68,7 +68,7 @@ class AgentGovernanceStore:
                 if current and current[0] == "suspended":
                     continue
                 db.execute(
-                    "INSERT INTO agent_task_metrics(task_id, agent_id, outcome, error) VALUES (?, ?, ?, ?)",
+                    "INSERT OR IGNORE INTO agent_task_metrics(task_id, agent_id, outcome, error) VALUES (?, ?, ?, ?)",
                     (task_id, agent_id, status, item.get("error")),
                 )
                 rows = db.execute(
