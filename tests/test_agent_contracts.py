@@ -19,7 +19,7 @@ def test_contract_registry_covers_all_eight_roles_and_limits_permissions():
     contracts = get_agent_contracts()
     assert len(contracts) == 8
     assert len({item["agent_id"] for item in contracts}) == 8
-    assert sum(item["handler_available"] for item in contracts) == 7
+    assert sum(item["handler_available"] for item in contracts) == 8
     assert {item["team_id"] for item in contracts} == {"token_analysis", "project_delivery"}
     for contract in contracts:
         assert contract["timeout_seconds"] > 0
