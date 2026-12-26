@@ -140,17 +140,25 @@ class RpcTransactionManager:
         self.max_retries = max(0, max_retries)
         self._cache: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
         self._pending: dict[str, asyncio.Task[dict[str, Any]]] = {}
+        self._metrics = {"requests": 0, "cache_hits": 0, "deduplicated": 0,
+                         "rate_limited": 0, "retries": 0, "last_error": None}
+
+    def stats(self) -> dict[str, Any]:
+        return {**self._metrics, "max_concurrency": self._semaphore._value + len(getattr(self._semaphore, "_waiters", []) or [])}
 
     async def fetch(self, signature: str, fetcher: Callable[[str], dict[str, Any]],
                     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> dict[str, Any]:
         now = time.monotonic()
         cached = self._cache.get(signature)
         if cached and now - cached[0] < self.cache_ttl_seconds:
+            self._metrics["cache_hits"] += 1
             self._cache.move_to_end(signature)
             return cached[1]
         if cached:
             self._cache.pop(signature, None)
         task = self._pending.get(signature)
+        if task is not None:
+            self._metrics["deduplicated"] += 1
         if task is None:
             task = asyncio.create_task(self._fetch_uncached(signature, fetcher, sleep))
             self._pending[signature] = task
@@ -162,7 +170,9 @@ class RpcTransactionManager:
         async with self._semaphore:
             for attempt in range(self.max_retries + 1):
                 try:
+                    self._metrics["requests"] += 1
                     result = await asyncio.to_thread(fetcher, signature)
+                    self._metrics["last_error"] = None
                     if isinstance(result, dict):
                         self._cache[signature] = (time.monotonic(), result)
                         self._cache.move_to_end(signature)
@@ -171,6 +181,9 @@ class RpcTransactionManager:
                         return result
                     return {}
                 except HTTPError as exc:
+                    self._metrics["last_error"] = f"http_{exc.code}"
+                    if exc.code == 429:
+                        self._metrics["rate_limited"] += 1
                     retryable = exc.code == 429 or 500 <= exc.code < 600
                     if not retryable or attempt >= self.max_retries:
                         raise
@@ -181,6 +194,7 @@ class RpcTransactionManager:
                         pass
                     delay = min(30.0, max(0.5, retry_after if retry_after is not None
                                           else 1.0 * (2 ** attempt)))
+                    self._metrics["retries"] += 1
                     LOGGER.warning("Solana RPC rate/temporary limit for transaction; retry %s/%s in %.1fs",
                                    attempt + 1, self.max_retries, delay)
                     await sleep(delay)
@@ -401,8 +415,9 @@ async def run_whale_tracker(
     activity_store: WhaleActivityStore,
     stop_event: asyncio.Event,
     status_callback: Callable[[str, str], None],
+    request_manager: RpcTransactionManager | None = None,
 ) -> None:
-    request_manager = RpcTransactionManager()
+    request_manager = request_manager or RpcTransactionManager()
     await asyncio.gather(
         run_program_trade_stream(PUMP_PROGRAM_ID, activity_store, stop_event, status_callback,
                                  request_manager=request_manager),
