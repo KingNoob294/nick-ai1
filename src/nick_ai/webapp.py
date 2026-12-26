@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-from datetime import datetime
+from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,12 +24,25 @@ from .agents.governance import AgentGovernanceStore
 from .orchestrator import run_team_review
 from .providers.registry import build_default_registry
 from .research import build_research_plan
+from .agents.web_researcher import review_research_sources
 from .tools import ToolRegistry
 
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=8000)
     session_id: str = Field(min_length=8, max_length=80)
+
+
+class ResearchSourceInput(BaseModel):
+    url: str = Field(min_length=8, max_length=2048)
+    title: str = Field(default="", max_length=500)
+    snippet: str = Field(default="", max_length=4000)
+    published_at: str | None = Field(default=None, max_length=64)
+
+
+class ResearchRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    sources: list[ResearchSourceInput] = Field(default_factory=list, max_length=30)
 
 
 class ChatResponse(BaseModel):
@@ -173,6 +187,19 @@ def create_app(
             "count": len(get_agent_contracts()),
             "trading_enabled": False,
         }
+
+    @app.post("/api/agents/research")
+    def agents_research(payload: ResearchRequest, authorization: str | None = Header(default=None)):
+        """Review user-supplied public source metadata; does not fetch arbitrary URLs."""
+        authorize(authorization)
+        try:
+            return review_research_sources(
+                payload.question,
+                [item.model_dump() for item in payload.sources],
+                accessed_at=datetime.now(timezone.utc),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/agents/governance")
     def agents_governance():

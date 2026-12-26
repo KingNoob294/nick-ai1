@@ -19,7 +19,7 @@ def test_contract_registry_covers_all_eight_roles_and_limits_permissions():
     contracts = get_agent_contracts()
     assert len(contracts) == 8
     assert len({item["agent_id"] for item in contracts}) == 8
-    assert sum(item["handler_available"] for item in contracts) == 4
+    assert sum(item["handler_available"] for item in contracts) == 5
     assert {item["team_id"] for item in contracts} == {"token_analysis", "project_delivery"}
     for contract in contracts:
         assert contract["timeout_seconds"] > 0
@@ -53,7 +53,8 @@ def test_role_specific_contracts_do_not_force_every_role_to_cast_a_token_vote():
     }, require_handler=False) == (True, None)
     assert validate_role_result("web_researcher", {
         "findings": ["official docs reviewed"], "sources": ["https://example.org"],
-    }, require_handler=False) == (True, None)
+        "analysis_mode": "source_metadata_review_only",
+    }) == (True, None)
     assert validate_role_result("github_engineer", {
         "review": "No merge performed", "ci_status": "success", "evidence": ["run URL"],
     }, require_handler=False) == (True, None)

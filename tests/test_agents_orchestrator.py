@@ -26,10 +26,10 @@ def sample_event(event_id="orchestrator-1"):
 def test_team_registry_truthfully_reports_eight_roles_and_three_implemented():
     status = get_team_status()
     assert status["team_size"] == 8
-    assert status["implemented_count"] == 4
-    assert status["planned_count"] == 4
+    assert status["implemented_count"] == 5
+    assert status["planned_count"] == 3
     implemented = {agent["id"] for agent in status["agents"] if agent["status"] == "implemented"}
-    assert implemented == {"hunter", "contrarian", "challenger", "financial_analyst"}
+    assert implemented == {"hunter", "contrarian", "challenger", "financial_analyst", "web_researcher"}
     assert status["trading_enabled"] is False
     assert "not independent background AI agents" in status["execution_note"]
 
@@ -65,7 +65,7 @@ def test_team_and_orchestrator_api_are_read_only_and_bounded(tmp_path):
     team = client.get("/api/agents/team")
     assert team.status_code == 200
     assert team.json()["team_size"] == 8
-    assert team.json()["implemented_count"] == 4
+    assert team.json()["implemented_count"] == 5
 
     reviews = client.get("/api/agents/reviews")
     assert reviews.status_code == 200

@@ -45,9 +45,9 @@ _TEAM = (
     },
     {
         "id": "web_researcher", "team_id": "project_delivery", "name": "پژوهشگر وب",
-        "purpose": "گردآوری اطلاعات از منابع عمومی مجاز همراه با پیوند، زمان و اعتبار شواهد.",
-        "status": "planned", "execution_mode": "not_implemented",
-        "capabilities": ["source_research", "evidence_collection"],
+        "purpose": "ارزیابی منابع عمومی ارائه‌شده، اعتبار دامنه، تازگی و کیفیت شواهد؛ بدون جعل منبع یا واکشی خودکار.",
+        "status": "implemented", "execution_mode": "deterministic_rule_based",
+        "capabilities": ["source_metadata_review", "source_quality_flags", "evidence_collection"],
     },
     {
         "id": "github_engineer", "team_id": "project_delivery", "name": "مهندس GitHub",

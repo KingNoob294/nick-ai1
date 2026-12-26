@@ -30,7 +30,7 @@ _CONTRACTS = (
     # Project delivery team: outputs are plans/reviews, never token votes.
     AgentContract("development_planner", "project_delivery", "ProjectTask", ("plan", "dependencies"), 15, 0, ("read_project_context",), False),
     AgentContract("programmer", "project_delivery", "CodeTask", ("patch_plan", "tests"), 30, 0, ("propose_code_changes",), False),
-    AgentContract("web_researcher", "project_delivery", "ResearchTask", ("findings", "sources"), 30, 0, ("read_approved_public_sources",), False),
+    AgentContract("web_researcher", "project_delivery", "ResearchTask", ("findings", "sources"), 30, 0, ("review_submitted_public_source_metadata",), True),
     AgentContract("github_engineer", "project_delivery", "RepositoryTask", ("review", "ci_status", "evidence"), 30, 0, ("read_repository_metadata",), False),
 )
 
@@ -91,6 +91,11 @@ def validate_role_result(agent_id: str, result: object, *, require_handler: bool
             not isinstance(result.get("findings"), list) or not isinstance(result.get("sources"), list)
         ):
             return False, "findings_and_sources_must_be_lists"
+        if agent_id == "web_researcher":
+            if not isinstance(result.get("findings"), list) or not isinstance(result.get("sources"), list):
+                return False, "findings_and_sources_must_be_lists"
+            if result.get("analysis_mode") != "source_metadata_review_only":
+                return False, "invalid_research_analysis_mode"
         if agent_id == "github_engineer":
             if not _nonempty_text(result.get("review")) or not _nonempty_text(result.get("ci_status")):
                 return False, "review_and_ci_status_must_be_nonempty_text"
