@@ -1,36 +1,45 @@
-# HUNTER AI Team Architecture — Stage 1
+# HUNTER AI Team Architecture
 
 ## Current implementation state
 
-The team registry contains eight project roles. It is an honest capability registry, not a claim that eight autonomous AI workers are running.
+The team registry contains eight implemented role handlers across two teams. "Implemented" means a deterministic rule-based handler and API contract exist; it does not mean eight autonomous AI workers run independently in the background.
 
-| Role | Current state | Execution |
-|---|---|---|
-| Financial analyst | Planned | Not implemented |
-| Development planner | Planned | Not implemented |
-| Programmer | Planned | Not implemented |
-| Web researcher | Planned | Not implemented |
-| GitHub engineer | Planned | Not implemented |
-| Hunter | Implemented | Deterministic rule-based handler |
-| Contrarian analyst | Implemented | Deterministic rule-based handler |
-| Challenger | Implemented | Deterministic rule-based handler |
+| Team | Role | Current state | Execution boundary |
+|---|---|---|---|
+| Token analysis | Hunter | Implemented | Deterministic rule-based vote perspective |
+| Token analysis | Contrarian | Implemented | Deterministic rule-based vote perspective |
+| Token analysis | Challenger | Implemented | Deterministic rule-based vote perspective |
+| Token analysis | Financial Analyst | Implemented | Separate read-only risk summary; no vote |
+| Project delivery | Development Planner | Implemented | Produces project plans only |
+| Project delivery | Programmer | Implemented | Produces patch proposals and tests; no file edits or command execution |
+| Project delivery | Web Researcher | Implemented | Reviews supplied source metadata; does not fetch page content |
+| Project delivery | GitHub Engineer | Implemented | Reviews supplied GitHub metadata; does not fetch GitHub state independently |
 
-## Orchestrator
+## Orchestrator and collaboration
 
-`src/nick_ai/orchestrator.py` is the central coordinator for market-event reviews. It invokes the existing three implemented review perspectives, records each role's status and result, and explicitly marks the other five roles as `not_implemented`.
+`src/nick_ai/orchestrator.py` coordinates deterministic review handlers. The token disposition uses Hunter, Contrarian, and Challenger. Financial Analyst contributes advisory risk evidence but is excluded from the vote. Project-delivery roles handle project tasks and cannot influence token votes.
 
-This stage does not create independent background workers, call external LLM agents, or perform autonomous GitHub operations. It does not connect wallets, sign transactions, submit orders, buy, sell, or transfer assets.
+Pairwise peer review is a deterministic protocol, not autonomous debate. It records directed reviews and disagreements without rewriting original votes.
 
 ## Read-only API
 
 - `GET /api/agents/team` — returns the eight-role registry and implementation counts.
-- `GET /api/agents/reviews?limit=50` — coordinates deterministic reviews for recent market events. The limit must be between 1 and 500.
+- `GET /api/agents/reviews?limit=50` — returns token reviews and collaboration evidence.
+- `GET /api/agents/contracts` — returns role contracts and permission boundaries.
+- `POST /api/agents/plan` — creates a project plan proposal.
+- `POST /api/agents/programmer` — creates a bounded code-task proposal.
+- `POST /api/agents/research` — reviews caller-supplied source metadata.
+- `POST /api/agents/github-engineer` — reviews caller-supplied GitHub metadata.
 
-Both endpoints are read-only. Review outputs are heuristic research signals, not investment advice or predictions of profit.
+These handlers are deterministic and bounded. The Web Researcher does not fetch or read the linked page. GitHub Engineer does not call GitHub itself. Programmer does not create or apply source diffs. These limitations must be reflected in any user-facing status.
+
+## Safety and governance
+
+The project remains research/alert-only. No role can connect wallets, access private keys, sign transactions, submit orders, buy, sell, or transfer assets. No role can merge a pull request or deploy a service. Permanent role dismissal requires explicit user approval. Merge and deployment remain user-controlled.
 
 ## Next stages
 
-1. Add task contracts, validation, execution records, timeouts, and isolated error handling.
-2. Implement and test each planned role one at a time.
-3. Add controlled collaboration and evidence hand-offs.
-4. Only after backend architecture is validated, resume Android app activation and UI work.
+1. Validate backend behavior and data-source reliability through CI.
+2. Build the debug APK in CI and inspect the artifact; separately perform physical-device testing.
+3. Obtain human review of the draft PR before any merge decision.
+4. Only after explicit user approval, consider merging or deploying. Neither action is implied by successful tests.
