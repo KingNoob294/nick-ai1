@@ -23,13 +23,13 @@ def sample_event(event_id="orchestrator-1"):
     )
 
 
-def test_team_registry_truthfully_reports_eight_roles_and_three_implemented():
+def test_team_registry_truthfully_reports_eight_roles_and_two_planned():
     status = get_team_status()
     assert status["team_size"] == 8
-    assert status["implemented_count"] == 5
-    assert status["planned_count"] == 3
+    assert status["implemented_count"] == 6
+    assert status["planned_count"] == 2
     implemented = {agent["id"] for agent in status["agents"] if agent["status"] == "implemented"}
-    assert implemented == {"hunter", "contrarian", "challenger", "financial_analyst", "web_researcher"}
+    assert implemented == {"hunter", "contrarian", "challenger", "financial_analyst", "web_researcher", "development_planner"}
     assert status["trading_enabled"] is False
     assert "not independent background AI agents" in status["execution_note"]
 

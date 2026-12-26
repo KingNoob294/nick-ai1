@@ -19,7 +19,7 @@ def test_contract_registry_covers_all_eight_roles_and_limits_permissions():
     contracts = get_agent_contracts()
     assert len(contracts) == 8
     assert len({item["agent_id"] for item in contracts}) == 8
-    assert sum(item["handler_available"] for item in contracts) == 5
+    assert sum(item["handler_available"] for item in contracts) == 6
     assert {item["team_id"] for item in contracts} == {"token_analysis", "project_delivery"}
     for contract in contracts:
         assert contract["timeout_seconds"] > 0
@@ -46,8 +46,8 @@ def test_role_specific_contracts_do_not_force_every_role_to_cast_a_token_vote():
         "evidence": ["pool snapshot"],
     }, require_handler=False) == (True, None)
     assert validate_role_result("development_planner", {
-        "plan": ["define interfaces"], "dependencies": ["contracts"],
-    }, require_handler=False) == (True, None)
+        "plan": [{"id": "scope", "title": "Define scope"}], "dependencies": [],
+    }) == (True, None)
     assert validate_role_result("programmer", {
         "patch_plan": ["add validator"], "tests": ["contract test"],
     }, require_handler=False) == (True, None)

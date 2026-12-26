@@ -25,6 +25,7 @@ from .orchestrator import run_team_review
 from .providers.registry import build_default_registry
 from .research import build_research_plan
 from .agents.web_researcher import review_research_sources
+from .agents.development_planner import build_development_plan
 from .tools import ToolRegistry
 
 
@@ -43,6 +44,12 @@ class ResearchSourceInput(BaseModel):
 class ResearchRequest(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     sources: list[ResearchSourceInput] = Field(default_factory=list, max_length=30)
+
+
+class ProjectTaskRequest(BaseModel):
+    objective: str = Field(min_length=3, max_length=2000)
+    constraints: list[str] = Field(default_factory=list, max_length=20)
+    context: str = Field(default="", max_length=4000)
 
 
 class ChatResponse(BaseModel):
@@ -197,6 +204,17 @@ def create_app(
                 payload.question,
                 [item.model_dump() for item in payload.sources],
                 accessed_at=datetime.now(timezone.utc),
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/agents/plan")
+    def agents_plan(payload: ProjectTaskRequest, authorization: str | None = Header(default=None)):
+        """Create a bounded, deterministic project plan; no repository changes are made."""
+        authorize(authorization)
+        try:
+            return build_development_plan(
+                payload.objective, payload.constraints, context=payload.context
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

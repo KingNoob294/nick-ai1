@@ -34,8 +34,8 @@ _TEAM = (
     {
         "id": "development_planner", "team_id": "project_delivery", "name": "برنامه‌ریز توسعه",
         "purpose": "تبدیل نیازمندی‌ها به نقشه فنی، وظایف و وابستگی‌ها.",
-        "status": "planned", "execution_mode": "not_implemented",
-        "capabilities": ["architecture", "planning"],
+        "status": "implemented", "execution_mode": "deterministic_rule_based",
+        "capabilities": ["architecture", "task_decomposition", "dependency_mapping", "acceptance_criteria"],
     },
     {
         "id": "programmer", "team_id": "project_delivery", "name": "برنامه‌نویس",
