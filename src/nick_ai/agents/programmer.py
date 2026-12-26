@@ -12,6 +12,15 @@ _FORBIDDEN_PARTS = {".git", ".env", "secrets", "credentials", "id_rsa"}
 _FORBIDDEN_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
 
 
+def _is_sensitive_part(part: str) -> bool:
+    lowered = part.lower()
+    return (
+        lowered in _FORBIDDEN_PARTS
+        or lowered.startswith(".env.")
+        or lowered in {".ssh", ".aws", ".azure", ".gnupg"}
+    )
+
+
 def _normalize_paths(paths: list[str] | None) -> list[str]:
     normalized: list[str] = []
     for raw in paths or []:
@@ -22,7 +31,7 @@ def _normalize_paths(paths: list[str] | None) -> list[str]:
             not value
             or value.startswith("/")
             or any(part in {"", ".", ".."} for part in parts)
-            or any(part.lower() in _FORBIDDEN_PARTS for part in parts)
+            or any(_is_sensitive_part(part) for part in parts)
             or path.suffix.lower() in _FORBIDDEN_SUFFIXES
         ):
             raise ValueError("Target paths must be safe repository-relative source or test paths")
