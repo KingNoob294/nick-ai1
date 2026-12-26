@@ -19,6 +19,7 @@ from .hunter.scoring import assess_token
 from .hunter.roles import review_perspectives
 from .agents.team import get_team_status
 from .agents.contracts import get_agent_contracts
+from .agents.governance import AgentGovernanceStore
 from .orchestrator import run_team_review
 from .providers.registry import build_default_registry
 from .research import build_research_plan
@@ -67,6 +68,7 @@ def create_app(
     app.state.memory = store
     app.state.provider = selected_provider
     app.state.hunter_events = MarketEventStore()
+    app.state.agent_governance = AgentGovernanceStore(f"{settings.database_path}.agents.sqlite3")
     app.state.hunter_whales = WhaleActivityStore()
     app.state.hunter_whale_status = {"pumpfun": "disconnected", "pumpswap": "disconnected"}
     app.state.hunter_connection = "disconnected"
@@ -172,6 +174,11 @@ def create_app(
             "trading_enabled": False,
         }
 
+    @app.get("/api/agents/governance")
+    def agents_governance():
+        """Return persisted performance metrics, supervisor actions, and approval policy."""
+        return app.state.agent_governance.report()
+
     @app.get("/api/agents/reviews")
     def agents_reviews(limit: int = 50):
         """Coordinate implemented review roles for recent market events."""
@@ -179,7 +186,7 @@ def create_app(
             raise HTTPException(status_code=400, detail="limit must be between 1 and 500")
         events = app.state.hunter_events.latest(limit)
         return {
-            "items": [run_team_review(event) for event in events],
+            "items": [run_team_review(event, app.state.agent_governance) for event in events],
             "count": len(events),
             "mode": "deterministic_rule_based",
             "trading_enabled": False,
