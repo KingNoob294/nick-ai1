@@ -52,8 +52,8 @@ _TEAM = (
     {
         "id": "github_engineer", "team_id": "project_delivery", "name": "مهندس GitHub",
         "purpose": "بررسی مخزن، شاخه‌ها، درخواست‌های ادغام و CI؛ بدون Merge یا Deploy مستقل.",
-        "status": "planned", "execution_mode": "not_implemented",
-        "capabilities": ["repository_review", "ci_coordination"],
+        "status": "implemented", "execution_mode": "deterministic_rule_based",
+        "capabilities": ["repository_review", "pull_request_review", "ci_evidence_review", "release_gate_assessment"],
     },
 )
 
