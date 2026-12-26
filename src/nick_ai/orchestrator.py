@@ -81,14 +81,14 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
     votes_set = {item["vote"] for item in completed_votes.values()}
     if not votes_set:
         agreement = "unavailable"
-        disposition = "WAIT"
     else:
         agreement = "unanimous" if len(votes_set) == 1 and len(completed_votes) == active_count else "disagreement"
-        disposition = "REJECT" if "REJECT" in votes_set else (
-            "WAIT" if "WAIT" in votes_set or failed_count or suspended_count else "WATCH"
-        )
-    if suspended_count:
+
+    disposition = collaboration["final_disposition"]
+    # Preserve the conservative fail-closed behavior without overriding an explicit REJECT.
+    if (failed_count or suspended_count) and disposition != "REJECT":
         disposition = "WAIT"
+    collaboration["final_disposition"] = disposition
 
     return {
         "task_id": task_id,
@@ -102,10 +102,12 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
         "not_implemented_agents": len(registry) - active_count - suspended_count,
         "suspended_agents": suspended_count,
         "agreement": agreement,
+        "collaboration": collaboration,
         "conservative_disposition": disposition,
         "note": (
             "Outputs are contract-validated deterministic rule-based reviews. "
-            "Missing, invalid, or suspended active-role results force a conservative WAIT. "
+            "Missing, invalid, or suspended active-role results force a conservative WAIT "
+            "unless an implemented role explicitly returns REJECT. "
             "No discussion, trade, or investment recommendation is performed."
         ),
         "trading_enabled": False,
