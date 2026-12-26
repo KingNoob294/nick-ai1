@@ -14,7 +14,7 @@ from .hunter.models import MarketEvent
 from .hunter.roles import review_perspectives
 
 
-def run_team_review(event: MarketEvent) -> dict:
+def run_team_review(event: MarketEvent, governance=None) -> dict:
     """Run available local handlers and isolate invalid/missing role outputs."""
     perspectives = review_perspectives(event)
     votes = perspectives.get("pre_discussion_votes", {})
@@ -24,9 +24,21 @@ def run_team_review(event: MarketEvent) -> dict:
     results = []
     completed_votes = {}
     failed_count = 0
+    suspended_count = 0
     for agent in registry:
         agent_id = agent["id"]
         contract = contracts[agent_id]
+        if governance is not None and governance.is_suspended(agent_id):
+            suspended_count += 1
+            results.append({
+                "agent_id": agent_id,
+                "status": "suspended",
+                "execution_mode": "governance_blocked",
+                "contract": contract,
+                "result": None,
+                "error": "temporarily_suspended_by_supervisor",
+            })
+            continue
         if not contract["handler_available"]:
             results.append({
                 "agent_id": agent_id,
@@ -62,6 +74,8 @@ def run_team_review(event: MarketEvent) -> dict:
             })
 
     active_count = len(completed_votes) + failed_count
+    if governance is not None:
+        governance.record_review(f"review-{event.event_id}-{uuid4().hex}", results)
     task_status = "completed" if failed_count == 0 else (
         "failed" if len(completed_votes) == 0 else "partial_failed"
     )
@@ -87,12 +101,13 @@ def run_team_review(event: MarketEvent) -> dict:
         "agent_results": results,
         "completed_agents": len(completed_votes),
         "failed_agents": failed_count,
-        "not_implemented_agents": len(registry) - active_count,
+        "not_implemented_agents": len(registry) - active_count - suspended_count,
+        "suspended_agents": suspended_count,
         "agreement": agreement,
         "conservative_disposition": disposition,
         "note": (
             "Outputs are contract-validated deterministic rule-based reviews. "
-            "Missing or invalid active-role results force a conservative WAIT. "
+            "Missing, invalid, or suspended active-role results force a conservative WAIT. "
             "No discussion, trade, or investment recommendation is performed."
         ),
         "trading_enabled": False,
