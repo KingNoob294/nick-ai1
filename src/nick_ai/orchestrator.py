@@ -1,74 +1,65 @@
-"""Central coordinator for deterministic HUNTER review handlers."""
+"""Central coordinator for the token-analysis team only."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from .agents.contracts import get_agent_contracts, validate_role_result
+from .agents.contracts import get_agent_contracts
 from .agents.collaboration import run_peer_review
-from .agents.team import get_team_status
+from .agents.team import get_team_groups
 from .hunter.models import MarketEvent
 from .hunter.roles import review_perspectives
 
 
 def run_team_review(event: MarketEvent, governance=None) -> dict:
-    """Run available handlers, enforce governance, and isolate invalid outputs."""
+    """Run only token-analysis roles; project-delivery roles are never market voters."""
     task_id = f"review-{uuid4().hex}"
     perspectives = review_perspectives(event)
     votes = perspectives.get("pre_discussion_votes", {})
     contracts = {item["agent_id"]: item for item in get_agent_contracts()}
-    registry = get_team_status()["agents"]
+    token_team = get_team_groups()["token_analysis"]["agents"]
 
     results = []
     completed_votes = {}
     failed_count = 0
     suspended_count = 0
-    for agent in registry:
+    not_implemented_count = 0
+    for agent in token_team:
         agent_id = agent["id"]
         contract = contracts[agent_id]
         if governance is not None and governance.is_suspended(agent_id):
             suspended_count += 1
             results.append({
-                "agent_id": agent_id,
-                "status": "suspended",
-                "execution_mode": "governance_blocked",
-                "contract": contract,
-                "result": None,
-                "error": "temporarily_suspended_by_supervisor",
+                "agent_id": agent_id, "status": "suspended",
+                "execution_mode": "governance_blocked", "contract": contract,
+                "result": None, "error": "temporarily_suspended_by_supervisor",
             })
             continue
         if not contract["handler_available"]:
+            not_implemented_count += 1
             results.append({
-                "agent_id": agent_id,
-                "status": "not_implemented",
-                "execution_mode": "not_implemented",
-                "contract": contract,
-                "result": None,
-                "error": None,
+                "agent_id": agent_id, "status": "not_implemented",
+                "execution_mode": "not_implemented", "contract": contract,
+                "result": None, "error": None,
             })
             continue
 
         role_result = votes.get(agent_id)
+        from .agents.contracts import validate_role_result
         valid, error = validate_role_result(agent_id, role_result)
         if valid:
             completed_votes[agent_id] = role_result
             results.append({
-                "agent_id": agent_id,
-                "status": "completed",
-                "execution_mode": "deterministic_rule_based",
-                "contract": contract,
-                "result": role_result,
-                "error": None,
+                "agent_id": agent_id, "status": "completed",
+                "execution_mode": "deterministic_rule_based", "contract": contract,
+                "result": role_result, "error": None,
             })
         else:
             failed_count += 1
             results.append({
-                "agent_id": agent_id,
-                "status": "failed",
-                "execution_mode": "deterministic_rule_based",
-                "contract": contract,
-                "result": None,
-                "error": error,
+                "agent_id": agent_id, "status": "failed",
+                "execution_mode": "deterministic_rule_based", "contract": contract,
+                "result": None, "error": error,
             })
 
     active_count = len(completed_votes) + failed_count
@@ -85,8 +76,7 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
         agreement = "unanimous" if len(votes_set) == 1 and len(completed_votes) == active_count else "disagreement"
 
     disposition = collaboration["final_disposition"]
-    # Preserve the conservative fail-closed behavior without overriding an explicit REJECT.
-    if (failed_count or suspended_count) and disposition != "REJECT":
+    if (failed_count or suspended_count or not_implemented_count) and disposition != "REJECT":
         disposition = "WAIT"
     collaboration["final_disposition"] = disposition
 
@@ -95,20 +85,20 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
         "status": task_status,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "input": {"event_id": event.event_id, "token_address": event.token_address},
+        "team_id": "token_analysis",
         "execution_mode": "deterministic_rule_based",
         "agent_results": results,
         "completed_agents": len(completed_votes),
         "failed_agents": failed_count,
-        "not_implemented_agents": len(registry) - active_count - suspended_count,
+        "not_implemented_agents": not_implemented_count,
         "suspended_agents": suspended_count,
         "agreement": agreement,
         "collaboration": collaboration,
         "conservative_disposition": disposition,
         "note": (
-            "Outputs are contract-validated deterministic rule-based reviews. "
-            "Missing, invalid, or suspended active-role results force a conservative WAIT "
-            "unless an implemented role explicitly returns REJECT. "
-            "No discussion, trade, or investment recommendation is performed."
+            "Only token-analysis roles participate in market disposition. "
+            "Project-delivery roles are isolated and cannot cast WATCH/WAIT/REJECT votes. "
+            "Outputs are deterministic rule-based reviews; no trade or investment recommendation."
         ),
         "trading_enabled": False,
     }
