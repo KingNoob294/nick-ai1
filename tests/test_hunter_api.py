@@ -60,7 +60,13 @@ def test_hunter_api_reports_disconnected_read_only_state(tmp_path):
     assert status.status_code == 200
     assert status.json() == {
         "mode": "alert_only", "connection": "disconnected", "provider": None,
-        "events_count": 0, "last_event_at": None, "trading_enabled": False,
+        "events_count": 0, "last_event_at": None,
+        "rpc": {
+            "requests": 0, "cache_hits": 0, "deduplicated": 0,
+            "rate_limited": 0, "retries": 0, "last_error": None,
+            "max_concurrency": 2,
+        },
+        "trading_enabled": False,
         "whale_tracker": {
             "enabled": False,
             "programs": {"pumpfun": "disconnected", "pumpswap": "disconnected"},
