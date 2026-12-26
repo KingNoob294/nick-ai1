@@ -15,7 +15,7 @@ from .agent import Agent
 from .config import Settings, load_settings
 from .memory import MemoryStore
 from .hunter.store import MarketEventStore
-from .hunter.whale_tracker import WhaleActivityStore
+from .hunter.whale_tracker import RpcTransactionManager, WhaleActivityStore
 from .hunter.scoring import assess_token
 from .hunter.roles import review_perspectives
 from .agents.team import get_team_status
@@ -109,6 +109,7 @@ def create_app(
     app.state.hunter_events = MarketEventStore()
     app.state.agent_governance = AgentGovernanceStore(f"{settings.database_path}.agents.sqlite3")
     app.state.hunter_whales = WhaleActivityStore()
+    app.state.hunter_rpc_manager = RpcTransactionManager()
     app.state.hunter_whale_status = {"pumpfun": "disconnected", "pumpswap": "disconnected"}
     app.state.hunter_connection = "disconnected"
     app.state.hunter_last_event_at = None
@@ -148,7 +149,8 @@ def create_app(
             name="hunter-market-data-refresh",
         )
         app.state.hunter_whale_task = asyncio.create_task(
-            run_whale_tracker(app.state.hunter_whales, app.state.hunter_stop_event, update_whale_status),
+            run_whale_tracker(app.state.hunter_whales, app.state.hunter_stop_event, update_whale_status,
+                              request_manager=app.state.hunter_rpc_manager),
             name="hunter-whale-tracker-readonly",
         )
 
@@ -292,6 +294,7 @@ def create_app(
             "provider": "pumpfun_solana_rpc" if enabled else None,
             "events_count": app.state.hunter_events.count(),
             "last_event_at": app.state.hunter_last_event_at if enabled else None,
+            "rpc": app.state.hunter_rpc_manager.stats(),
             "trading_enabled": False,
             "whale_tracker": {
                 "enabled": enabled,
