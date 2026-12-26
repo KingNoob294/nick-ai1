@@ -29,7 +29,7 @@ _CONTRACTS = (
     AgentContract("financial_analyst", "token_analysis", "MarketEvent", ("risk_summary", "metrics", "evidence"), 10, 0, ("read_market_event",), True),
     # Project delivery team: outputs are plans/reviews, never token votes.
     AgentContract("development_planner", "project_delivery", "ProjectTask", ("plan", "dependencies"), 15, 0, ("read_project_context", "propose_project_plan"), True),
-    AgentContract("programmer", "project_delivery", "CodeTask", ("patch_plan", "tests"), 30, 0, ("propose_code_changes",), False),
+    AgentContract("programmer", "project_delivery", "CodeTask", ("patch_plan", "tests"), 30, 0, ("read_project_context", "propose_code_changes"), True),
     AgentContract("web_researcher", "project_delivery", "ResearchTask", ("findings", "sources"), 30, 0, ("review_submitted_public_source_metadata",), True),
     AgentContract("github_engineer", "project_delivery", "RepositoryTask", ("review", "ci_status", "evidence"), 30, 0, ("read_repository_metadata",), False),
 )
