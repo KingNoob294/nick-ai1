@@ -156,3 +156,22 @@ def test_agent_governance_api_reports_policy_and_empty_audit(tmp_path):
     assert payload["audit"] == []
     assert payload["policy"]["permanent_dismissal_requires_explicit_user_approval"] is True
     assert payload["policy"]["unimplemented_or_unassigned_agents_are_not_scored"] is True
+
+
+def test_agent_reviews_api_exposes_peer_review_and_final_synthesis(tmp_path):
+    app = create_app(make_settings(tmp_path / "agent-collaboration.db"))
+    app.state.hunter_events.add(MarketEvent(
+        event_id="collaboration-api-event", token_address="mint-collaboration-api",
+        source="fixture", observed_at=datetime.now(timezone.utc), event_type="snapshot",
+        liquidity_usd=20_000, volume_5m_usd=15_000, tx_count_5m=150,
+        market_cap_usd=100_000,
+    ))
+    response = TestClient(app).get("/api/agents/reviews")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] == 1
+    review = payload["items"][0]
+    assert review["collaboration"]["stage"] == "deterministic_peer_review"
+    assert review["collaboration"]["review_count"] == 6
+    assert review["collaboration"]["votes_changed_by_peer_review"] is False
+    assert review["trading_enabled"] is False
