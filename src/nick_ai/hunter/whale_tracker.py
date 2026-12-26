@@ -11,10 +11,11 @@ import json
 import logging
 import os
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from datetime import datetime, timezone
 from threading import Lock
 from typing import Any, Awaitable, Callable
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import websockets
@@ -126,6 +127,64 @@ def parse_trade_observation(
         "is_whale": is_whale,
         "observed_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+class RpcTransactionManager:
+    """Bounded, shared RPC request gate with deduplication, TTL cache and 429 backoff."""
+
+    def __init__(self, *, max_concurrency: int = 2, cache_ttl_seconds: float = 90.0,
+                 max_cache_entries: int = 512, max_retries: int = 3) -> None:
+        self._semaphore = asyncio.Semaphore(max(1, max_concurrency))
+        self.cache_ttl_seconds = max(1.0, cache_ttl_seconds)
+        self.max_cache_entries = max(1, max_cache_entries)
+        self.max_retries = max(0, max_retries)
+        self._cache: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
+        self._pending: dict[str, asyncio.Task[dict[str, Any]]] = {}
+
+    async def fetch(self, signature: str, fetcher: Callable[[str], dict[str, Any]],
+                    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> dict[str, Any]:
+        now = time.monotonic()
+        cached = self._cache.get(signature)
+        if cached and now - cached[0] < self.cache_ttl_seconds:
+            self._cache.move_to_end(signature)
+            return cached[1]
+        if cached:
+            self._cache.pop(signature, None)
+        task = self._pending.get(signature)
+        if task is None:
+            task = asyncio.create_task(self._fetch_uncached(signature, fetcher, sleep))
+            self._pending[signature] = task
+            task.add_done_callback(lambda completed, key=signature: self._pending.pop(key, None))
+        return await asyncio.shield(task)
+
+    async def _fetch_uncached(self, signature: str, fetcher: Callable[[str], dict[str, Any]],
+                              sleep: Callable[[float], Awaitable[None]]) -> dict[str, Any]:
+        async with self._semaphore:
+            for attempt in range(self.max_retries + 1):
+                try:
+                    result = await asyncio.to_thread(fetcher, signature)
+                    if isinstance(result, dict):
+                        self._cache[signature] = (time.monotonic(), result)
+                        self._cache.move_to_end(signature)
+                        while len(self._cache) > self.max_cache_entries:
+                            self._cache.popitem(last=False)
+                        return result
+                    return {}
+                except HTTPError as exc:
+                    retryable = exc.code == 429 or 500 <= exc.code < 600
+                    if not retryable or attempt >= self.max_retries:
+                        raise
+                    retry_after = None
+                    try:
+                        retry_after = float(exc.headers.get("Retry-After"))
+                    except (AttributeError, TypeError, ValueError):
+                        pass
+                    delay = min(30.0, max(0.5, retry_after if retry_after is not None
+                                          else 1.0 * (2 ** attempt)))
+                    LOGGER.warning("Solana RPC rate/temporary limit for transaction; retry %s/%s in %.1fs",
+                                   attempt + 1, self.max_retries, delay)
+                    await sleep(delay)
+        return {}
 
 
 class WhaleActivityStore:
@@ -274,9 +333,11 @@ async def run_program_trade_stream(
     connect: Callable[..., Any] | None = None,
     transaction_fetcher: Callable[[str], dict[str, Any]] = fetch_transaction,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    request_manager: RpcTransactionManager | None = None,
 ) -> None:
     websocket_connect = connect or websockets.connect
     ws_url = os.getenv("SOLANA_RPC_WS_URL", DEFAULT_WS_URL)
+    request_manager = request_manager or RpcTransactionManager()
     backoff = 1
     while not stop_event.is_set():
         label = "pumpfun" if program_id == PUMP_PROGRAM_ID else "pumpswap"
@@ -314,7 +375,7 @@ async def run_program_trade_stream(
                     if not isinstance(signature, str) or not signature:
                         continue
                     try:
-                        tx = await asyncio.to_thread(transaction_fetcher, signature)
+                        tx = await request_manager.fetch(signature, transaction_fetcher, sleep)
                         observation = parse_trade_observation(tx, signature, program_id,
                             whale_threshold_sol=float(os.getenv("HUNTER_WHALE_THRESHOLD_SOL", "5")))
                         if observation:
@@ -341,7 +402,10 @@ async def run_whale_tracker(
     stop_event: asyncio.Event,
     status_callback: Callable[[str, str], None],
 ) -> None:
+    request_manager = RpcTransactionManager()
     await asyncio.gather(
-        run_program_trade_stream(PUMP_PROGRAM_ID, activity_store, stop_event, status_callback),
-        run_program_trade_stream(PUMPSWAP_PROGRAM_ID, activity_store, stop_event, status_callback),
+        run_program_trade_stream(PUMP_PROGRAM_ID, activity_store, stop_event, status_callback,
+                                 request_manager=request_manager),
+        run_program_trade_stream(PUMPSWAP_PROGRAM_ID, activity_store, stop_event, status_callback,
+                                 request_manager=request_manager),
     )
