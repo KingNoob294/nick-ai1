@@ -5,7 +5,7 @@ rank tokens, issue trade instructions, or infer missing market data.
 """
 from __future__ import annotations
 
-from .hunter.models import MarketEvent
+from ..hunter.models import MarketEvent
 
 
 def analyze_financial_risk(event: MarketEvent) -> dict:
