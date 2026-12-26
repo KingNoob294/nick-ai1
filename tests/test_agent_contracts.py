@@ -73,6 +73,10 @@ def test_role_specific_contracts_reject_wrong_shapes_and_unknown_agents():
     assert validate_role_result("github_engineer", {
         "review": "", "ci_status": "success", "evidence": [],
     }, require_handler=False)[1] == "review_and_ci_status_must_be_nonempty_text"
+    assert validate_role_result("programmer", {
+        "patch_plan": [], "tests": [], "proposal_only": False,
+        "repository_modified": True, "commands_executed": False, "trading_enabled": False,
+    }, require_handler=False)[1] == "programmer_must_remain_proposal_only_and_read_only"
     assert validate_role_result("unknown", {})[1] == "unknown_agent"
 
 
