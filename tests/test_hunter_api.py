@@ -142,7 +142,7 @@ def test_agent_contracts_api_exposes_read_only_contracts(tmp_path):
     assert payload["count"] == 8
     assert payload["trading_enabled"] is False
     active = [item for item in payload["items"] if item["handler_available"]]
-    assert {item["agent_id"] for item in active} == {"hunter", "contrarian", "challenger", "financial_analyst"}
+    assert {item["agent_id"] for item in active} == {"hunter", "contrarian", "challenger", "financial_analyst", "web_researcher"}
     assert all("wallet_access" not in item["permissions"] for item in payload["items"])
 
 
