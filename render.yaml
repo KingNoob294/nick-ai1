@@ -19,5 +19,5 @@ services:
         sync: false
       - key: NICK_DATABASE_PATH
         value: data/nick_ai.db
-      - key: HUNTER_PUMPPORTAL_ENABLED
+      - key: HUNTER_SOLANA_ENABLED
         value: "true"
