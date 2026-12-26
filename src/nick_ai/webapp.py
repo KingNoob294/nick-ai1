@@ -17,6 +17,8 @@ from .hunter.store import MarketEventStore
 from .hunter.whale_tracker import WhaleActivityStore
 from .hunter.scoring import assess_token
 from .hunter.roles import review_perspectives
+from .agents.team import get_team_status
+from .orchestrator import run_team_review
 from .providers.registry import build_default_registry
 from .research import build_research_plan
 from .tools import ToolRegistry
@@ -154,6 +156,24 @@ def create_app(
     def hunter_dashboard():
         """Serve the HUNTER AI mobile dashboard prototype (demo data only)."""
         return FileResponse(web_dir / "hunter.html")
+
+    @app.get("/api/agents/team")
+    def agents_team():
+        """Return the truthful registry and implementation state of all roles."""
+        return get_team_status()
+
+    @app.get("/api/agents/reviews")
+    def agents_reviews(limit: int = 50):
+        """Coordinate implemented review roles for recent market events."""
+        if not 1 <= limit <= 500:
+            raise HTTPException(status_code=400, detail="limit must be between 1 and 500")
+        events = app.state.hunter_events.latest(limit)
+        return {
+            "items": [run_team_review(event) for event in events],
+            "count": len(events),
+            "mode": "deterministic_rule_based",
+            "trading_enabled": False,
+        }
 
     @app.get("/api/hunter/status")
     def hunter_status():
