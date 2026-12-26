@@ -12,7 +12,7 @@ from .hunter.roles import review_perspectives
 
 def run_team_review(event: MarketEvent, governance=None) -> dict:
     """Run available handlers, enforce governance, and isolate invalid outputs."""
-    task_id = f"review-{uuid4().hex}"
+    task_id = f"review-{event.event_id}"
     perspectives = review_perspectives(event)
     votes = perspectives.get("pre_discussion_votes", {})
     contracts = {item["agent_id"]: item for item in get_agent_contracts()}
