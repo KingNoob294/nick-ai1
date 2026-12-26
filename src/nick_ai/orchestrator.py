@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from .agents.contracts import get_agent_contracts, validate_role_result
+from .agents.collaboration import run_peer_review
 from .agents.team import get_team_status
 from .hunter.models import MarketEvent
 from .hunter.roles import review_perspectives
@@ -71,6 +72,7 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
             })
 
     active_count = len(completed_votes) + failed_count
+    collaboration = run_peer_review(results)
     if governance is not None:
         governance.record_review(f"event-{event.event_id}", results)
     task_status = "completed" if failed_count == 0 else (
