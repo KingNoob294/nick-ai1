@@ -15,7 +15,7 @@ def test_researcher_reviews_https_source_metadata_without_claiming_fetch():
                 "url": "https://docs.python.org/3/library/urllib.parse.html",
                 "title": "URL parsing",
                 "snippet": "Documentation excerpt",
-                "published_at": "2026-01-01T00:00:00Z",
+                "published_at": "2025-12-01T00:00:00Z",
             },
             {"url": "http://example.org/private", "title": "Not HTTPS"},
         ],
