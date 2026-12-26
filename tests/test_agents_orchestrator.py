@@ -23,11 +23,11 @@ def sample_event(event_id="orchestrator-1"):
     )
 
 
-def test_team_registry_truthfully_reports_eight_roles_and_two_planned():
+def test_team_registry_truthfully_reports_eight_roles_and_one_planned():
     status = get_team_status()
     assert status["team_size"] == 8
     assert status["implemented_count"] == 7
-    assert status["planned_count"] == 2
+    assert status["planned_count"] == 1
     implemented = {agent["id"] for agent in status["agents"] if agent["status"] == "implemented"}
     assert implemented == {"hunter", "contrarian", "challenger", "financial_analyst", "web_researcher", "development_planner", "programmer"}
     assert status["trading_enabled"] is False
