@@ -7,6 +7,7 @@ def run_peer_review(agent_results: list[dict]) -> dict:
     active = [
         item for item in agent_results
         if item.get("status") == "completed" and isinstance(item.get("result"), dict)
+        and item["result"].get("vote") in {"WATCH", "WAIT", "REJECT"}
     ]
     reviews = []
     vote_counts: dict[str, int] = {}
