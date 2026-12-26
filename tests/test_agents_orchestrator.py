@@ -65,7 +65,7 @@ def test_team_and_orchestrator_api_are_read_only_and_bounded(tmp_path):
     team = client.get("/api/agents/team")
     assert team.status_code == 200
     assert team.json()["team_size"] == 8
-    assert team.json()["implemented_count"] == 7
+    assert team.json()["implemented_count"] == 8
 
     reviews = client.get("/api/agents/reviews")
     assert reviews.status_code == 200
