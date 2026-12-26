@@ -12,7 +12,7 @@ from .hunter.roles import review_perspectives
 
 def run_team_review(event: MarketEvent, governance=None) -> dict:
     """Run available handlers, enforce governance, and isolate invalid outputs."""
-    task_id = f"review-{event.event_id}"
+    task_id = f"review-{uuid4().hex}"
     perspectives = review_perspectives(event)
     votes = perspectives.get("pre_discussion_votes", {})
     contracts = {item["agent_id"]: item for item in get_agent_contracts()}
@@ -72,7 +72,7 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
 
     active_count = len(completed_votes) + failed_count
     if governance is not None:
-        governance.record_review(task_id, results)
+        governance.record_review(f"event-{event.event_id}", results)
     task_status = "completed" if failed_count == 0 else (
         "failed" if len(completed_votes) == 0 else "partial_failed"
     )
