@@ -40,8 +40,8 @@ _TEAM = (
     {
         "id": "programmer", "team_id": "project_delivery", "name": "برنامه‌نویس",
         "purpose": "پیشنهاد و پیاده‌سازی تغییرات کد و آزمون‌ها در شاخه کاری؛ بدون ادغام مستقل.",
-        "status": "planned", "execution_mode": "not_implemented",
-        "capabilities": ["implementation", "testing"],
+        "status": "implemented", "execution_mode": "deterministic_rule_based",
+        "capabilities": ["code_task_decomposition", "patch_proposal", "test_design"],
     },
     {
         "id": "web_researcher", "team_id": "project_delivery", "name": "پژوهشگر وب",
