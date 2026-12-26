@@ -13,6 +13,7 @@ on:
       - "package-lock.json"
       - "capacitor.config.json"
       - "scripts/**"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -33,7 +34,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Build web bundle
         run: npm run build
       - name: Generate Android project
