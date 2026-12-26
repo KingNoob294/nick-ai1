@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from .agents.contracts import get_agent_contracts, validate_role_result
 from .agents.collaboration import run_peer_review
+from .agents.financial_analyst import analyze_financial_risk
 from .agents.team import get_team_groups
 from .hunter.models import MarketEvent
 from .hunter.roles import review_perspectives
@@ -21,6 +22,8 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
 
     results = []
     completed_votes = {}
+    completed_role_count = 0
+    financial_analysis = None
     failed_count = 0
     suspended_count = 0
     not_implemented_count = 0
@@ -44,10 +47,14 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
             })
             continue
 
-        role_result = votes.get(agent_id)
+        role_result = analyze_financial_risk(event) if agent_id == "financial_analyst" else votes.get(agent_id)
         valid, error = validate_role_result(agent_id, role_result)
         if valid:
-            completed_votes[agent_id] = role_result
+            completed_role_count += 1
+            if agent_id == "financial_analyst":
+                financial_analysis = role_result
+            else:
+                completed_votes[agent_id] = role_result
             results.append({
                 "agent_id": agent_id, "status": "completed",
                 "execution_mode": "deterministic_rule_based", "contract": contract,
@@ -87,7 +94,9 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
         "team_id": "token_analysis",
         "execution_mode": "deterministic_rule_based",
         "agent_results": results,
-        "completed_agents": len(completed_votes),
+        "completed_agents": completed_role_count,
+        "completed_vote_agents": len(completed_votes),
+        "financial_analysis": financial_analysis,
         "failed_agents": failed_count,
         "not_implemented_agents": not_implemented_count,
         "suspended_agents": suspended_count,
@@ -97,7 +106,7 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
         "note": (
             "Only token-analysis roles participate in market disposition. "
             "Project-delivery roles are isolated and cannot cast WATCH/WAIT/REJECT votes. "
-            "Outputs are deterministic rule-based reviews; no trade or investment recommendation."
+            "Outputs are deterministic rule-based reviews; financial analysis is advisory risk context only, not a trade or investment recommendation."
         ),
         "trading_enabled": False,
     }
