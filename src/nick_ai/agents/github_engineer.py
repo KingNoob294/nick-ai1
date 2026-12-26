@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 _ALLOWED_CI_STATES = {"success", "failure", "cancelled", "in_progress", "queued", "unknown"}
 
 
-def _github_url(value: str, *, pull_request: bool = False) -> str:
+def _github_url(value: str, *, pull_request: bool = False, allow_subpath: bool = False) -> str:
     raw = value.strip()
     parsed = urlsplit(raw)
     if (
@@ -28,7 +28,7 @@ def _github_url(value: str, *, pull_request: bool = False) -> str:
         raise ValueError("Repository URL must identify an owner and repository")
     if pull_request and (len(parts) != 4 or parts[2] != "pull" or not parts[3].isdigit()):
         raise ValueError("Pull request URL must use https://github.com/OWNER/REPO/pull/NUMBER")
-    if not pull_request and len(parts) != 2:
+    if not pull_request and not allow_subpath and len(parts) != 2:
         raise ValueError("Repository URL must use https://github.com/OWNER/REPO")
     return f"https://github.com/{'/'.join(parts)}"
 
@@ -69,7 +69,7 @@ def review_github_evidence(
             state = "unknown"
         name = str(item.get("name", f"CI run {index + 1}")).strip()[:160]
         url = item.get("url")
-        normalized_url = _github_url(str(url)) if url else None
+        normalized_url = _github_url(str(url), allow_subpath=True) if url else None
         runs.append({"name": name or f"CI run {index + 1}", "status": state, "url": normalized_url})
 
     failures = sum(item["status"] in {"failure", "cancelled"} for item in runs)
