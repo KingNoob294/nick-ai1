@@ -1,0 +1,8 @@
+{
+  "appId": "ai.nick.hunter",
+  "appName": "HUNTER AI",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

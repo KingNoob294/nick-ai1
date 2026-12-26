@@ -173,3 +173,31 @@ def test_tool_registry_does_not_run_blocked_operation(monkeypatch):
     result = registry.execute("dangerous_write", lambda: called.append(True))
     assert result is None
     assert called == []
+
+
+def test_capacitor_android_origin_can_call_api(tmp_path):
+    app = create_app(make_settings(tmp_path / "cors.db"), provider=FakeProvider())
+    client = TestClient(app)
+    response = client.options(
+        "/api/hunter/status",
+        headers={
+            "Origin": "https://localhost",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "accept",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://localhost"
+
+
+def test_untrusted_origin_is_not_allowed(tmp_path):
+    app = create_app(make_settings(tmp_path / "cors-deny.db"), provider=FakeProvider())
+    client = TestClient(app)
+    response = client.options(
+        "/api/hunter/status",
+        headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert "access-control-allow-origin" not in response.headers
