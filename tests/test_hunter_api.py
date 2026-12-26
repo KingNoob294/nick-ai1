@@ -132,3 +132,15 @@ def test_whale_api_attaches_separate_usd_market_metrics(tmp_path):
     assert row["market_metrics_usd"]["liquidity_usd"] == 2500
     assert row["quote_unit"] == "SOL"
     assert row["buy_volume_sol"] == 6.0
+
+
+def test_agent_contracts_api_exposes_read_only_contracts(tmp_path):
+    app = create_app(make_settings(tmp_path / "agent-contracts.db"))
+    response = TestClient(app).get("/api/agents/contracts")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["count"] == 8
+    assert payload["trading_enabled"] is False
+    active = [item for item in payload["items"] if item["handler_available"]]
+    assert {item["agent_id"] for item in active} == {"hunter", "contrarian", "challenger"}
+    assert all("wallet_access" not in item["permissions"] for item in payload["items"])
