@@ -117,3 +117,19 @@ def test_orchestrator_isolates_invalid_role_output_and_fails_conservatively(monk
 
 def test_orchestrator_assigns_unique_task_ids():
     assert run_team_review(make_event())["task_id"] != run_team_review(make_event())["task_id"]
+
+
+def test_planned_financial_analyst_does_not_count_as_execution_failure(monkeypatch):
+    import nick_ai.orchestrator as orchestrator
+
+    monkeypatch.setattr(orchestrator, "review_perspectives", lambda event: {
+        "pre_discussion_votes": {
+            "hunter": {"vote": "WATCH", "evidence": ["signal observed"]},
+            "contrarian": {"vote": "WATCH", "evidence": ["no rejection trigger"]},
+            "challenger": {"vote": "WATCH", "evidence": ["data consistent"]},
+        }
+    })
+    result = orchestrator.run_team_review(make_event())
+    assert result["not_implemented_agents"] == 1
+    assert result["failed_agents"] == 0
+    assert result["conservative_disposition"] == "WATCH"
