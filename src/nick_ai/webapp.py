@@ -26,6 +26,7 @@ from .providers.registry import build_default_registry
 from .research import build_research_plan
 from .agents.web_researcher import review_research_sources
 from .agents.development_planner import build_development_plan
+from .agents.programmer import build_programmer_task
 from .tools import ToolRegistry
 
 
@@ -48,6 +49,13 @@ class ResearchRequest(BaseModel):
 
 class ProjectTaskRequest(BaseModel):
     objective: str = Field(min_length=3, max_length=2000)
+    constraints: list[str] = Field(default_factory=list, max_length=20)
+    context: str = Field(default="", max_length=4000)
+
+
+class CodeTaskRequest(BaseModel):
+    objective: str = Field(min_length=3, max_length=2000)
+    target_files: list[str] = Field(default_factory=list, max_length=20)
     constraints: list[str] = Field(default_factory=list, max_length=20)
     context: str = Field(default="", max_length=4000)
 
@@ -215,6 +223,17 @@ def create_app(
         try:
             return build_development_plan(
                 payload.objective, payload.constraints, context=payload.context
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/agents/programmer")
+    def agents_programmer(payload: CodeTaskRequest, authorization: str | None = Header(default=None)):
+        """Create a bounded code patch proposal; does not edit repository files or run commands."""
+        authorize(authorization)
+        try:
+            return build_programmer_task(
+                payload.objective, payload.target_files, payload.constraints, context=payload.context
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
