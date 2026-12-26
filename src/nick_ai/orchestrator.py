@@ -39,6 +39,17 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
                 "error": "temporarily_suspended_by_supervisor",
             })
             continue
+        if governance is not None and governance.is_suspended(agent_id):
+            suspended_count += 1
+            results.append({
+                "agent_id": agent_id,
+                "status": "suspended",
+                "execution_mode": "governance_blocked",
+                "contract": contract,
+                "result": None,
+                "error": "temporarily_suspended_by_supervisor",
+            })
+            continue
         if not contract["handler_available"]:
             results.append({
                 "agent_id": agent_id,
@@ -74,6 +85,8 @@ def run_team_review(event: MarketEvent, governance=None) -> dict:
             })
 
     active_count = len(completed_votes) + failed_count
+    if governance is not None:
+        governance.record_review(f"review-{event.event_id}-{uuid4().hex}", results)
     if governance is not None:
         governance.record_review(f"review-{event.event_id}-{uuid4().hex}", results)
     task_status = "completed" if failed_count == 0 else (
