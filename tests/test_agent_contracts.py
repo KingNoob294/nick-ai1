@@ -59,7 +59,17 @@ def test_role_specific_contracts_do_not_force_every_role_to_cast_a_token_vote():
         "analysis_mode": "source_metadata_review_only",
     }) == (True, None)
     assert validate_role_result("github_engineer", {
-        "review": "No merge performed", "ci_status": "success", "evidence": ["run URL"],
+        "review": "No merge performed",
+        "ci_status": "success",
+        "evidence": ["run URL"],
+        "analysis_mode": "submitted_github_metadata_review_only",
+        "proposal_only": True,
+        "repository_modified": False,
+        "commands_executed": False,
+        "external_actions_executed": False,
+        "merge_performed": False,
+        "deployment_performed": False,
+        "trading_enabled": False,
     }, require_handler=False) == (True, None)
 
 
