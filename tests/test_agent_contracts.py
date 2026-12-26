@@ -19,7 +19,7 @@ def test_contract_registry_covers_all_eight_roles_and_limits_permissions():
     contracts = get_agent_contracts()
     assert len(contracts) == 8
     assert len({item["agent_id"] for item in contracts}) == 8
-    assert sum(item["handler_available"] for item in contracts) == 3
+    assert sum(item["handler_available"] for item in contracts) == 4
     assert {item["team_id"] for item in contracts} == {"token_analysis", "project_delivery"}
     for contract in contracts:
         assert contract["timeout_seconds"] > 0
@@ -84,16 +84,18 @@ def test_orchestrator_runs_only_token_team_roles_and_keeps_project_team_out():
     result = run_team_review(make_event())
     assert result["team_id"] == "token_analysis"
     assert result["status"] == "completed"
-    assert result["completed_agents"] == 3
+    assert result["completed_agents"] == 4
+    assert result["completed_vote_agents"] == 3
+    assert result["financial_analysis"]["risk_summary"]
     assert result["failed_agents"] == 0
-    assert result["not_implemented_agents"] == 1
+    assert result["not_implemented_agents"] == 0
     assert result["trading_enabled"] is False
     ids = {item["agent_id"] for item in result["agent_results"]}
     assert ids == {"hunter", "contrarian", "challenger", "financial_analyst"}
     assert "programmer" not in ids and "github_engineer" not in ids
     statuses = {item["agent_id"]: item["status"] for item in result["agent_results"]}
     assert statuses["hunter"] == "completed"
-    assert statuses["financial_analyst"] == "not_implemented"
+    assert statuses["financial_analyst"] == "completed"
 
 
 def test_orchestrator_isolates_invalid_role_output_and_fails_conservatively(monkeypatch):
