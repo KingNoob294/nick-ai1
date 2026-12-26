@@ -140,6 +140,7 @@ def create_app(
                 app.state.hunter_events,
                 app.state.hunter_stop_event,
                 update_hunter_status,
+                request_manager=app.state.hunter_rpc_manager,
             ),
             name="hunter-pumpfun-solana-readonly",
         )
