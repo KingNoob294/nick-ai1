@@ -144,3 +144,15 @@ def test_agent_contracts_api_exposes_read_only_contracts(tmp_path):
     active = [item for item in payload["items"] if item["handler_available"]]
     assert {item["agent_id"] for item in active} == {"hunter", "contrarian", "challenger"}
     assert all("wallet_access" not in item["permissions"] for item in payload["items"])
+
+
+
+def test_agent_governance_api_reports_policy_and_empty_audit(tmp_path):
+    app = create_app(make_settings(tmp_path / "agent-governance.db"))
+    response = TestClient(app).get("/api/agents/governance")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["agents"] == {}
+    assert payload["audit"] == []
+    assert payload["policy"]["permanent_dismissal_requires_explicit_user_approval"] is True
+    assert payload["policy"]["unimplemented_or_unassigned_agents_are_not_scored"] is True
