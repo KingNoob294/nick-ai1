@@ -31,7 +31,7 @@ _CONTRACTS = (
     AgentContract("development_planner", "project_delivery", "ProjectTask", ("plan", "dependencies"), 15, 0, ("read_project_context", "propose_project_plan"), True),
     AgentContract("programmer", "project_delivery", "CodeTask", ("patch_plan", "tests"), 30, 0, ("read_project_context", "propose_code_changes"), True),
     AgentContract("web_researcher", "project_delivery", "ResearchTask", ("findings", "sources"), 30, 0, ("review_submitted_public_source_metadata",), True),
-    AgentContract("github_engineer", "project_delivery", "RepositoryTask", ("review", "ci_status", "evidence"), 30, 0, ("read_repository_metadata",), False),
+    AgentContract("github_engineer", "project_delivery", "RepositoryTask", ("review", "ci_status", "evidence"), 30, 0, ("read_repository_metadata", "review_submitted_github_metadata"), True),
 )
 
 TOKEN_ANALYSIS_AGENT_IDS = ("hunter", "contrarian", "challenger", "financial_analyst")
@@ -107,4 +107,15 @@ def validate_role_result(agent_id: str, result: object, *, require_handler: bool
                 return False, "review_and_ci_status_must_be_nonempty_text"
             if not isinstance(result.get("evidence"), list):
                 return False, "evidence_must_be_list"
+            if (
+                result.get("analysis_mode") != "submitted_github_metadata_review_only"
+                or result.get("proposal_only") is not True
+                or result.get("repository_modified") is not False
+                or result.get("commands_executed") is not False
+                or result.get("external_actions_executed") is not False
+                or result.get("merge_performed") is not False
+                or result.get("deployment_performed") is not False
+                or result.get("trading_enabled") is not False
+            ):
+                return False, "github_engineer_must_remain_read_only_and_proposal_only"
     return True, None
