@@ -26,10 +26,10 @@ def sample_event(event_id="orchestrator-1"):
 def test_team_registry_truthfully_reports_eight_roles_and_three_implemented():
     status = get_team_status()
     assert status["team_size"] == 8
-    assert status["implemented_count"] == 3
-    assert status["planned_count"] == 5
+    assert status["implemented_count"] == 4
+    assert status["planned_count"] == 4
     implemented = {agent["id"] for agent in status["agents"] if agent["status"] == "implemented"}
-    assert implemented == {"hunter", "contrarian", "challenger"}
+    assert implemented == {"hunter", "contrarian", "challenger", "financial_analyst"}
     assert status["trading_enabled"] is False
     assert "not independent background AI agents" in status["execution_note"]
 
@@ -44,9 +44,10 @@ def test_orchestrator_runs_only_implemented_handlers():
 
     completed = {item["agent_id"] for item in result["agent_results"] if item["status"] == "completed"}
     planned = {item["agent_id"] for item in result["agent_results"] if item["status"] == "not_implemented"}
-    assert completed == {"hunter", "contrarian", "challenger"}
-    assert planned == {"financial_analyst"}
-    assert all(item["result"] is None for item in result["agent_results"] if item["status"] == "not_implemented")
+    assert completed == {"hunter", "contrarian", "challenger", "financial_analyst"}
+    assert planned == set()
+    assert result["financial_analysis"]["metrics"]["data_coverage_pct"] == 100
+    assert result["financial_analysis"]["risk_summary"]
     assert "programmer" not in {item["agent_id"] for item in result["agent_results"]}
 
 
@@ -64,7 +65,7 @@ def test_team_and_orchestrator_api_are_read_only_and_bounded(tmp_path):
     team = client.get("/api/agents/team")
     assert team.status_code == 200
     assert team.json()["team_size"] == 8
-    assert team.json()["implemented_count"] == 3
+    assert team.json()["implemented_count"] == 4
 
     reviews = client.get("/api/agents/reviews")
     assert reviews.status_code == 200
@@ -72,6 +73,7 @@ def test_team_and_orchestrator_api_are_read_only_and_bounded(tmp_path):
     assert payload["count"] == 1
     assert payload["mode"] == "deterministic_rule_based"
     assert payload["items"][0]["input"]["event_id"] == "api-event"
+    assert payload["items"][0]["financial_analysis"]["metrics"]["liquidity_usd"] == 20000
     assert payload["trading_enabled"] is False
 
     invalid = client.get("/api/agents/reviews?limit=0")
