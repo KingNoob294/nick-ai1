@@ -2,21 +2,35 @@
 
 ## Current execution model
 
-The orchestrator runs the three implemented review roles (Hunter, Contrarian, Challenger) using deterministic, rule-based handlers. The other five registered roles remain planned and are not represented as active workers.
+The orchestrator registers eight roles across two teams. Implemented handlers are deterministic, rule-based modules; they are not eight independent autonomous AI workers running in the background.
 
-Each implemented role first produces its own independent vote and evidence. The collaboration stage then performs a pairwise cross-review: every completed role reviews the evidence and vote of each other completed role. The report records agreement or disagreement, the reviewed evidence, and disagreement pairs.
+The token-analysis team contains Hunter, Contrarian, Challenger, and Financial Analyst. Hunter, Contrarian, and Challenger provide the WATCH, WAIT, or REJECT review perspectives used for token disposition. Financial Analyst provides a separate read-only risk summary and is not a fourth vote.
 
-Peer review does not silently rewrite an agent's original vote, fabricate evidence, or claim free-form autonomous debate. It is an auditable deterministic protocol. With three completed roles, it produces six directed peer-review records.
+The project-delivery team contains Development Planner, Programmer, Web Researcher, and GitHub Engineer. These roles produce bounded plans, code-task proposals, source-metadata reviews, and reviews of GitHub metadata supplied by the caller. They do not independently crawl the web, fetch GitHub state, edit repository files, execute commands, merge, or deploy.
+
+## Pairwise peer review
+
+The collaboration stage performs directed cross-review among completed voting roles. Each role reviews the evidence and vote of each other eligible voting role. With three completed voting roles, it produces six directed peer-review records.
+
+The report records agreement or disagreement, reviewed evidence, and disagreement pairs. Peer review does not silently rewrite an original vote, fabricate evidence, or claim free-form autonomous debate. `votes_changed_by_peer_review` remains false. Financial Analyst and project-delivery roles are excluded from token vote synthesis.
 
 ## Decision synthesis
 
 - Any explicit REJECT vote keeps the conservative result at REJECT.
-- Otherwise, any WAIT, disagreement, failed role, or suspended implemented role results in WAIT.
-- WATCH is possible only when all available implemented roles agree on WATCH and no role is failed or suspended.
-- If no implemented role returns a valid result, the result is WAIT.
+- Otherwise, any WAIT, disagreement, failed role, or suspended implemented voting role results in WAIT.
+- WATCH is possible only when all eligible voting roles agree on WATCH and no eligible role is failed or suspended.
+- If no eligible voting role returns a valid result, the result is WAIT.
+- Financial Analyst's risk summary is advisory evidence, not a vote.
 
-The API endpoint GET /api/agents/reviews returns the independent role results and a collaboration object containing peer reviews, vote counts, disagreement pairs, and the final disposition.
+## Governance and safety
 
-## Safety and limitations
+Governance scores completed/failed implemented role executions; planned or suspended roles are not treated as successful work. Reinstatement is audited. Permanent dismissal requires explicit user approval.
 
-This system is research/alert-only. It does not execute trades, connect wallets, sign transactions, or submit orders. Peer review is deterministic and does not use a separate LLM call per role. Five planned roles must be implemented and tested before they can participate in collaboration. Performance governance continues to score only completed, implemented roles.
+The system is research/alert-only. It does not execute trades, connect wallets, sign transactions, submit orders, or transfer assets. Merge and deployment remain user-controlled. All role handlers currently use deterministic rule-based logic; no claim of independent background autonomy or per-role LLM deliberation is made.
+
+## API surfaces
+
+- `GET /api/agents/team` — role registry and implementation counts.
+- `GET /api/agents/reviews` — token review and peer-review results.
+- `GET /api/agents/contracts` — role input/output contracts and permissions.
+- Role-specific planning, research, programmer, and GitHub-metadata review endpoints accept caller-supplied task data; they do not grant the roles additional permissions.
