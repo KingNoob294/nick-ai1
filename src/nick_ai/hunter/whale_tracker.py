@@ -134,7 +134,8 @@ class RpcTransactionManager:
 
     def __init__(self, *, max_concurrency: int = 2, cache_ttl_seconds: float = 90.0,
                  max_cache_entries: int = 512, max_retries: int = 3) -> None:
-        self._semaphore = asyncio.Semaphore(max(1, max_concurrency))
+        self.max_concurrency = max(1, max_concurrency)
+        self._semaphore = asyncio.Semaphore(self.max_concurrency)
         self.cache_ttl_seconds = max(1.0, cache_ttl_seconds)
         self.max_cache_entries = max(1, max_cache_entries)
         self.max_retries = max(0, max_retries)
@@ -144,7 +145,7 @@ class RpcTransactionManager:
                          "rate_limited": 0, "retries": 0, "last_error": None}
 
     def stats(self) -> dict[str, Any]:
-        return {**self._metrics, "max_concurrency": self._semaphore._value + len(getattr(self._semaphore, "_waiters", []) or [])}
+        return {**self._metrics, "max_concurrency": self.max_concurrency}
 
     async def fetch(self, signature: str, fetcher: Callable[[str], dict[str, Any]],
                     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> dict[str, Any]:
