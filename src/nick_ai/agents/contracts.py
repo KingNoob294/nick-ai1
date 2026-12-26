@@ -69,8 +69,6 @@ def validate_role_result(agent_id: str, result: object, *, require_handler: bool
         return False, "missing_output_fields:" + ",".join(missing)
 
     if contract.team_id == "token_analysis":
-        if result.get("vote") not in _ALLOWED_VOTES:
-            return False, "invalid_vote"
         if not isinstance(result.get("evidence"), list):
             return False, "evidence_must_be_list"
         if agent_id == "financial_analyst":
@@ -78,6 +76,8 @@ def validate_role_result(agent_id: str, result: object, *, require_handler: bool
                 return False, "risk_summary_must_be_nonempty_text"
             if not isinstance(result.get("metrics"), dict):
                 return False, "metrics_must_be_object"
+        elif result.get("vote") not in _ALLOWED_VOTES:
+            return False, "invalid_vote"
     else:
         if agent_id == "development_planner" and (
             not isinstance(result.get("plan"), list) or not isinstance(result.get("dependencies"), list)
