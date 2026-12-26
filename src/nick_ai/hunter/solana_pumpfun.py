@@ -19,6 +19,7 @@ import websockets
 from .models import MarketEvent
 from .store import MarketEventStore
 from .market_data import enrich_market_event
+from .whale_tracker import RpcTransactionManager
 
 LOGGER = logging.getLogger(__name__)
 PUMP_PROGRAM_ID = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
@@ -114,9 +115,11 @@ async def run_pumpfun_solana_stream(
     connect: Callable[..., Any] | None = None,
     transaction_fetcher: Callable[[str], dict[str, Any]] = fetch_transaction,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    request_manager: RpcTransactionManager | None = None,
 ) -> None:
     """Subscribe to Pump.fun program logs and store only verified create mints."""
     websocket_connect = connect or websockets.connect
+    request_manager = request_manager or RpcTransactionManager()
     ws_url = os.getenv("SOLANA_RPC_WS_URL", DEFAULT_WS_URL)
     backoff_seconds = 1
     while not stop_event.is_set():
@@ -150,7 +153,7 @@ async def run_pumpfun_solana_stream(
                     if not isinstance(signature, str) or not signature:
                         continue
                     try:
-                        transaction = await asyncio.to_thread(transaction_fetcher, signature)
+                        transaction = await request_manager.fetch(signature, transaction_fetcher, sleep)
                         mint = extract_created_mint(transaction, signature)
                         if not mint:
                             LOGGER.info("Pump.fun create log had no resolvable mint account")
