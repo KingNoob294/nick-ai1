@@ -72,12 +72,11 @@ def test_role_specific_contracts_reject_wrong_shapes_and_unknown_agents():
     assert validate_role_result("unknown", {})[1] == "unknown_agent"
 
 
-def test_unimplemented_role_is_not_executable_without_explicit_handler():
+def test_financial_analyst_handler_is_enabled_and_schema_validated():
     valid, error = validate_role_result("financial_analyst", {
         "risk_summary": "risk", "metrics": {}, "evidence": [],
     })
-    assert not valid
-    assert error == "handler_not_implemented"
+    assert valid and error is None
 
 
 def test_orchestrator_runs_only_token_team_roles_and_keeps_project_team_out():
@@ -121,7 +120,7 @@ def test_orchestrator_assigns_unique_task_ids():
     assert run_team_review(make_event())["task_id"] != run_team_review(make_event())["task_id"]
 
 
-def test_planned_financial_analyst_does_not_count_as_execution_failure(monkeypatch):
+def test_financial_analyst_runs_alongside_market_voters_without_casting_a_vote(monkeypatch):
     import nick_ai.orchestrator as orchestrator
 
     monkeypatch.setattr(orchestrator, "review_perspectives", lambda event: {
@@ -132,6 +131,40 @@ def test_planned_financial_analyst_does_not_count_as_execution_failure(monkeypat
         }
     })
     result = orchestrator.run_team_review(make_event())
-    assert result["not_implemented_agents"] == 1
+    assert result["not_implemented_agents"] == 0
     assert result["failed_agents"] == 0
+    assert result["completed_agents"] == 4
+    assert result["completed_vote_agents"] == 3
+    assert result["financial_analysis"]["advisory_only"] is True
     assert result["conservative_disposition"] == "WATCH"
+
+
+def test_financial_analyst_reports_missing_data_without_inventing_metrics():
+    from nick_ai.agents.financial_analyst import analyze_financial_risk
+
+    event = MarketEvent(
+        event_id="missing-metrics", token_address="mint-missing", source="fixture",
+        observed_at=datetime.now(timezone.utc), event_type="snapshot",
+    )
+    result = analyze_financial_risk(event)
+    assert result["metrics"]["data_coverage_pct"] == 0
+    assert result["metrics"]["risk_level"] == "unknown"
+    assert result["metrics"]["liquidity_usd"] is None
+    assert result["metrics"]["five_minute_volume_to_liquidity"] is None
+    assert result["advisory_only"] is True
+    assert result["trading_enabled"] is False
+
+
+def test_financial_analyst_flags_low_liquidity_and_extreme_turnover():
+    from nick_ai.agents.financial_analyst import analyze_financial_risk
+
+    event = MarketEvent(
+        event_id="risk-fixture", token_address="mint-risk", source="fixture",
+        observed_at=datetime.now(timezone.utc), event_type="snapshot",
+        liquidity_usd=500, volume_5m_usd=15000, tx_count_5m=120, market_cap_usd=10000,
+    )
+    result = analyze_financial_risk(event)
+    assert result["metrics"]["risk_level"] == "high"
+    assert result["metrics"]["five_minute_volume_to_liquidity"] == 30
+    assert any("below $1,000" in item for item in result["evidence"])
+    assert any("20x" in item for item in result["evidence"])
