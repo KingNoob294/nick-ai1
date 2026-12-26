@@ -23,13 +23,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
       - name: Install Android wrapper dependencies
-        run: npm ci
+        run: npm install
       - name: Build web bundle
         run: npm run build
       - name: Generate Android project
